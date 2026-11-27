@@ -1,0 +1,21 @@
+# Unity
+UnityProject/[Ll]ibrary/
+UnityProject/[Tt]emp/
+UnityProject/[Oo]bj/
+UnityProject/[Bb]uild/
+UnityProject/[Bb]uilds/
+UnityProject/[Ll]ogs/
+UnityProject/[Uu]ser[Ss]ettings/
+UnityProject/[Mm]emoryCaptures/
+UnityProject/*.csproj
+UnityProject/*.sln
+UnityProject/*.slnx
+UnityProject/*.user
+UnityProject/*.pidb
+UnityProject/.vs/
+UnityProject/.idea/
+UnityProject/.vscode/
+UnityProject/*.log
+UnityProject/Assets/Plugins/Android/*.keystore
+# Python tooling
+__pycache__/

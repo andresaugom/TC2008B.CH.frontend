@@ -1,0 +1,11 @@
+{
+  "name": "Electoral.Editor",
+  "rootNamespace": "Electoral.EditorTools",
+  "references": ["Electoral.Core","Electoral.Api","Electoral.State","Electoral.World","Electoral.UI","Unity.TextMeshPro","UnityEngine.UI","Unity.RenderPipelines.Universal.Runtime"],
+  "includePlatforms": ["Editor"],
+  "excludePlatforms": [],
+  "overrideReferences": true,
+  "precompiledReferences": ["Newtonsoft.Json.dll"],
+  "autoReferenced": true,
+  "noEngineReferences": false
+}

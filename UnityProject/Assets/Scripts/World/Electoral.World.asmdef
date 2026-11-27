@@ -1,0 +1,14 @@
+{
+  "name": "Electoral.World",
+  "rootNamespace": "Electoral.World",
+  "references": ["Electoral.Core","Electoral.State"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": ["Newtonsoft.Json.dll"],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

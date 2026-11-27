@@ -1,0 +1,12 @@
+{
+  "name": "Electoral.Tests.PlayMode",
+  "rootNamespace": "Electoral.Tests",
+  "references": ["Electoral.Core","Electoral.Api","Electoral.State","Electoral.World","Electoral.UI","UnityEngine.TestRunner","UnityEditor.TestRunner"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll","Newtonsoft.Json.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+  "noEngineReferences": false
+}

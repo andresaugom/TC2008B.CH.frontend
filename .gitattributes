@@ -1,0 +1,11 @@
+* text=auto
+*.sh text eol=lf
+*.cs text diff=csharp
+*.unity text merge=binary
+*.prefab text
+*.png binary
+*.jpg binary
+*.fbx binary
+*.obj binary
+*.blend binary
+*.unitypackage binary

@@ -18,9 +18,9 @@ namespace Electoral.World
         public static readonly Vector3 CoordinationPos = new Vector3(-2f, 0f, -8.2f);
         public static readonly Vector3 BreakPos = new Vector3(-16f, 0f, -8f);
         public static readonly Vector3 CountTablePos = new Vector3(11f, 0f, -8f);
-        public static readonly Vector3 PrepPos = new Vector3(17f, 0f, -8f);
+        public static readonly Vector3 PrepPos = new Vector3(15.8f, 0f, -8f);
         public static readonly Vector3 RetryPos = new Vector3(-4f, 0f, 16f); // outside, behind the back wall
-        const float PrepStep = 2.4f;
+        const float PrepStep = 1.95f;
         public const int PrepStations = 5; // digitize, transmit, capture, verify_publish, and the CATD fallback
 
         LocationMapper mapper;
@@ -71,7 +71,7 @@ namespace Electoral.World
             for (int i = 0; i < PrepStations; i++)
             {
                 var p = Prep(i);
-                prepPads[i] = WorldKit.Prim(PrimitiveType.Cylinder, "PrepPad " + i, root, p + new Vector3(0, 0.03f, 0), new Vector3(1.9f, 0.03f, 1.9f), new Color(0.30f, 0.34f, 0.42f)).transform;
+                prepPads[i] = WorldKit.Prim(PrimitiveType.Cylinder, "PrepPad " + i, root, p + new Vector3(0, 0.03f, 0), new Vector3(1.6f, 0.03f, 1.6f), new Color(0.30f, 0.34f, 0.42f)).transform;
                 Label(names[i], p + new Vector3(0, 1.6f, 0), 3.2f);
             }
 

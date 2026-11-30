@@ -15,14 +15,23 @@ namespace Electoral.UI
     public sealed class HudV2
     {
         readonly SimController sim;
+        readonly Hud hud;
+        readonly PhaseBar phaseBar;
+        readonly IncidentBanner incidents;
+        readonly CaptionStrip captions;
+        readonly ControlPanel control;
         readonly InspectorPanel inspector;
         readonly EventLogPanel log;
         readonly RectTransform layers;
         readonly (Button b, System.Func<bool> get, System.Action<bool> set)[] toggles;
 
-        public HudV2(RectTransform root, SimController sim, CameraRig rig)
+        public HudV2(RectTransform root, SimController sim, CameraRig rig, Hud hud)
         {
-            this.sim = sim;
+            this.sim = sim; this.hud = hud;
+            phaseBar = new PhaseBar(root, sim);
+            incidents = new IncidentBanner(root, sim);
+            captions = new CaptionStrip(root, sim);
+            control = new ControlPanel(root, sim, hud, captions);
             var picker = V2Bootstrap.Instance.Picker;
             inspector = new InspectorPanel(root, sim, picker, rig);
             log = new EventLogPanel(root, sim, picker);
@@ -52,11 +61,18 @@ namespace Electoral.UI
             return (b, get, set);
         }
 
+        /// <summary>Keyboard shortcuts of F2 section 1: ] faster, [ slower, E next event (space and 1-7 live elsewhere).</summary>
+        public void HandleKeys(bool typing) => control.HandleKeys(typing);
+
         public void Refresh()
         {
             bool v2 = sim.HasRun && sim.Display.HasOfficials;
             layers.gameObject.SetActive(v2);
             foreach (var t in toggles) UiKit.Highlight(t.b, t.get());
+            phaseBar.Refresh();
+            incidents.Refresh();
+            captions.Refresh();
+            control.Refresh();
             inspector.Refresh();
             log.Refresh();
         }

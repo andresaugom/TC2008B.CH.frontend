@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
 using Electoral.Api;
 using Electoral.Core;
 using UnityEngine;
@@ -99,11 +100,96 @@ namespace Electoral.State
         public void TogglePlay() { if (Playing) Pause(); else Play(); }
 
         public void SetSpeed(float speed) { Clock.Speed = Mathf.Max(0.1f, speed); }
+        public void SpeedUp() => SetSpeed(Playback.StepSpeed(SpeedSteps, Speed, +1));
+        public void SlowDown() => SetSpeed(Playback.StepSpeed(SpeedSteps, Speed, -1));
+
+        /// <summary>Skips a quiet stretch: moves the display clock to the next notable buffered event, else to the server clock.</summary>
+        public bool JumpToNextEvent()
+        {
+            if (!HasRun) return false;
+            if (Buffer.TryFindNext(Playback.IsNotable, Clock.Time, out var t)) { Clock.Time = t; return true; }
+            if (Ingest.ClockS > Clock.Time + 1) { Clock.Time = Ingest.ClockS; return true; }
+            return false;
+        }
+
+        sealed class InjectRequest { public string Name; public JObject Params; public Action<string> Done; }
+        readonly Queue<InjectRequest> injects = new Queue<InjectRequest>();
+
+        /// <summary>Injects an event on the next network turn (never concurrently with a step). The callback gets a one-line result.</summary>
+        public void RequestInject(string eventName, JObject parameters, Action<string> done)
+        {
+            if (!HasRun || Ingest.Finished) { done?.Invoke("la simulación ya terminó"); return; }
+            injects.Enqueue(new InjectRequest { Name = eventName, Params = parameters, Done = done });
+        }
+
+        IEnumerator DoInject(InjectRequest req)
+        {
+            StepResult r = null; string err = null;
+            yield return Api.Inject(req.Name, req.Params, x => r = x, f => err = f.Status == 409 ? "la simulación ya terminó" : f.ToString());
+            if (r == null) { req.Done?.Invoke("error: " + err); yield break; }
+            Ingest.ClockS = Math.Max(Ingest.ClockS, r.clock_s);
+            foreach (var e in r.events) Ingest.Apply(e);
+            Ingest.Open = r.open; Ingest.Finished = r.finished;
+            Buffer.Ingest(r.events);
+            if (Buffer.HasGap) yield return Resume();
+            req.Done?.Invoke(InjectCatalog.Summarize(r, Ingest));
+        }
+
+        // ---- replay files (F2 section 1, [Should])
+        public static string RunsDirectory => System.IO.Path.Combine(Application.persistentDataPath, "runs");
+
+        /// <summary>Writes {scenario, seed, config, injections} of the current run; the callback gets the path or an error.</summary>
+        public void SaveRun(Action<string> done) { if (HasRun) StartCoroutine(DoSaveRun(done)); else done?.Invoke("no hay corrida"); }
+
+        IEnumerator DoSaveRun(Action<string> done)
+        {
+            JObject cfg = null; string err = null;
+            yield return Api.Config(x => cfg = x, f => err = f.ToString());
+            if (cfg == null) { done?.Invoke("error: " + err); yield break; }
+            try
+            {
+                var run = RunFile.FromConfigResponse(cfg);
+                System.IO.Directory.CreateDirectory(RunsDirectory);
+                var path = System.IO.Path.Combine(RunsDirectory, run.FileName);
+                System.IO.File.WriteAllText(path, run.ToJson());
+                done?.Invoke("guardada: " + path);
+            }
+            catch (Exception e) { done?.Invoke("error: " + e.Message); }
+        }
+
+        /// <summary>Replays the newest saved run (reset with its config and injections).</summary>
+        public string LoadLatestRun()
+        {
+            try
+            {
+                if (!System.IO.Directory.Exists(RunsDirectory)) return "no hay corridas guardadas";
+                var files = new System.IO.DirectoryInfo(RunsDirectory).GetFiles("run_*.json");
+                System.Array.Sort(files, (a, b) => b.LastWriteTimeUtc.CompareTo(a.LastWriteTimeUtc));
+                foreach (var f in files)
+                {
+                    var run = RunFile.Parse(System.IO.File.ReadAllText(f.FullName));
+                    if (run == null) continue;
+                    RequestReplay(run, true);
+                    return "cargada: " + f.Name;
+                }
+                return "ningún archivo válido en " + RunsDirectory;
+            }
+            catch (Exception e) { return "error: " + e.Message; }
+        }
+
+        RunFile replay;
+
+        public void RequestReplay(RunFile run, bool play = true)
+        {
+            replay = run;
+            RequestReset(run.scenario, run.seed, play);
+            replay = run; // RequestReset clears it
+        }
 
         /// <summary>Asks for a new run; it is executed by the network loop (one request at a time).</summary>
         public void RequestReset(string scenario, long? seed, bool play = false)
         {
-            resetRequested = true; resetScenario = scenario; resetSeed = seed; resetPlay = play;
+            resetRequested = true; resetScenario = scenario; resetSeed = seed; resetPlay = play; replay = null;
         }
 
         // ------------------------------------------------------------------ playback (every frame)
@@ -178,6 +264,7 @@ namespace Electoral.State
                 }
                 else
                 {
+                    if (injects.Count > 0) yield return DoInject(injects.Dequeue());
                     if (!Ingest.Finished)
                     {
                         int ticks = StepPlanner.TicksToRequest(Clock.Time, Ingest.ClockS, Clock.Speed, leadSeconds);
@@ -228,7 +315,9 @@ namespace Electoral.State
         IEnumerator DoReset(string scenario, long? seed, bool play)
         {
             ResetResponse resp = null;
-            yield return Api.Reset(string.IsNullOrEmpty(scenario) ? null : scenario, seed, r => resp = r, Fail);
+            var rp = replay; replay = null;
+            if (rp != null) yield return Api.Reset(scenario, seed, rp.config, null, rp.injections, r => resp = r, Fail);
+            else yield return Api.Reset(string.IsNullOrEmpty(scenario) ? null : scenario, seed, r => resp = r, Fail);
             if (resp == null) yield break;
 
             Scenario = resp.scenario ?? ""; Seed = resp.seed;

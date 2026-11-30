@@ -336,6 +336,87 @@ namespace Electoral.Tests
         }
 
         [Test]
+        public void InjectButtons_SendTheDocumentedParams_AndStateTheirEffect()
+        {
+            Assert.AreEqual(5, InjectCatalog.All.Length);
+            CollectionAssert.AreEquivalent(new[] { "earthquake", "surge", "list_stall", "booth_incident", "official_absence" }, InjectCatalog.All.Select(x => x.Event));
+            Assert.IsNull(InjectCatalog.Params(InjectCatalog.Quake, 0), "random severity sends no params");
+            Assert.AreEqual("strong", (string)InjectCatalog.Params(InjectCatalog.Quake, 2)["severity"]);
+            Assert.AreEqual("escrutador_1", (string)InjectCatalog.Params(InjectCatalog.Absence, 0, 0)["role"]);
+            Assert.AreEqual("presidente", (string)InjectCatalog.Params(InjectCatalog.Absence, 0, 3)["role"]);
+            Assert.IsNull(InjectCatalog.Params(InjectCatalog.Stall));
+            foreach (var spec in InjectCatalog.All) Assert.IsNotEmpty(spec.Tooltip(null));
+            var cfg = JObject.Parse("{\"earthquake_response\":{\"closure_min\":{\"minor\":8,\"strong\":25}}}");
+            StringAssert.Contains("25 min", InjectCatalog.All[0].Tooltip(cfg));
+        }
+
+        [Test]
+        public void InjectSummary_SkipsTheInjectedEchoAndDescribesTheEffect()
+        {
+            var r = new StepResult { events = new List<SimEvent> {
+                Ev("{\"seq\":1,\"t\":5,\"type\":\"injected\",\"event\":\"surge\"}"),
+                Ev("{\"seq\":2,\"t\":5,\"type\":\"surge\",\"size\":12}") } };
+            StringAssert.Contains("12", InjectCatalog.Summarize(r));
+            Assert.AreEqual("sin respuesta", InjectCatalog.Summarize(null));
+            Assert.AreEqual("evento inyectado", InjectCatalog.Summarize(new StepResult { events = new List<SimEvent>() }));
+        }
+
+        [Test]
+        public void Cooldown_DisablesAButtonForTwoSeconds()
+        {
+            var c = new Cooldown();
+            Assert.IsTrue(c.Ready("surge", 0));
+            c.Start("surge", 10);
+            Assert.IsFalse(c.Ready("surge", 11.9)); Assert.IsTrue(c.Ready("surge", 12.0)); Assert.IsTrue(c.Ready("other", 10.5));
+        }
+
+        [Test]
+        public void Captions_ShowAtMostTwo_ExpireAndCanBeSkipped()
+        {
+            var q = new CaptionQueue();
+            q.Add("uno", 0); q.Add("dos", 1); q.Add("tres", 2);
+            CollectionAssert.AreEqual(new[] { "dos", "tres" }, q.Current(3).ToArray());
+            q.Add("tres", 3);
+            Assert.AreEqual(2, q.Current(3).Count, "a repeated caption is not shown twice");
+            Assert.AreEqual(1, q.Current(8.5).Count, "the older one expired after 7 s");
+            q.Skip();
+            Assert.AreEqual(0, q.Current(3).Count);
+            q.Add(null, 0); q.Add("", 0);
+            Assert.AreEqual(0, q.Current(0).Count);
+        }
+
+        [Test]
+        public void EveryDemoCaptionComesFromARealEvent_AndNotableEventsExistInTheDay([ValueSource(nameof(Names))] string name)
+        {
+            var evs = Load(name).all_events.events;
+            var q = new CaptionQueue();
+            int captions = evs.Count(e => Narrator.Caption(e) != null);
+            Assert.Greater(captions, 5, "a demo day needs captions");
+            Assert.Greater(evs.Count(Playback.IsNotable), captions - 1);
+            Assert.IsFalse(Playback.IsNotable(Ev("{\"seq\":1,\"t\":1,\"type\":\"arrival\",\"voter_id\":1}")));
+        }
+
+        [Test]
+        public void SpeedKeys_StepThroughTheSpeedList()
+        {
+            var steps = new[] { 1f, 10f, 60f, 300f };
+            Assert.AreEqual(300f, Playback.StepSpeed(steps, 60f, +1)); Assert.AreEqual(300f, Playback.StepSpeed(steps, 300f, +1));
+            Assert.AreEqual(10f, Playback.StepSpeed(steps, 60f, -1)); Assert.AreEqual(1f, Playback.StepSpeed(steps, 1f, -1));
+            Assert.AreEqual(60f, Playback.StepSpeed(steps, 3000f, -1));
+        }
+
+        [Test]
+        public void RunFile_RoundTrips_AndRejectsGarbage()
+        {
+            var r = RunFile.FromConfigResponse(JObject.Parse("{\"scenario\":\"S7_demo\",\"seed\":3,\"config\":{\"n_voters\":160},\"injections\":[{\"tick\":100,\"event\":\"surge\",\"params\":{}}]}"));
+            var back = RunFile.Parse(r.ToJson());
+            Assert.AreEqual("S7_demo", back.scenario); Assert.AreEqual(3, back.seed);
+            Assert.AreEqual(160, (int)back.config["n_voters"]); Assert.AreEqual(1, back.injections.Count);
+            Assert.AreEqual("run_S7_demo_seed3.json", back.FileName);
+            Assert.IsNull(RunFile.Parse("not json")); Assert.IsNull(RunFile.Parse("{\"seed\":1}")); Assert.IsNull(RunFile.Parse("[]"));
+        }
+
+        [Test]
         public void TmpSafe_LeavesSpanishAlone_AndNoIconSurvivesOutsideTheFontRange()
         {
             Assert.AreEqual("¿Pausa? ¡Evacuar! año", TmpSafe.Fit("¿Pausa? ¡Evacuar! año"));

@@ -5,7 +5,8 @@ using UnityEngine.EventSystems;
 
 namespace Electoral.World
 {
-    public enum CameraPreset { Overview, TopDown, Orbit }
+    /// <summary>Keys 1-5 of F2 section 6 are Overview, QueueArea, Desks, BoothsUrn, CountPrep; 6 is top-down, 7 the free orbit.</summary>
+    public enum CameraPreset { Overview, TopDown, Orbit, QueueArea, Desks, BoothsUrn, CountPrep }
 
     /// <summary>Camera presets (overview, top-down) and a free orbit camera. Legacy Input Manager.</summary>
     public sealed class CameraRig : MonoBehaviour
@@ -64,6 +65,24 @@ namespace Electoral.World
             Preset = p;
         }
 
+        /// <summary>Preset poses computed from the station layout (SceneBuilder / StationProps coordinates): where to stand, what to look at.</summary>
+        static readonly (Vector3 pos, Vector3 look)[] Fixed =
+        {
+            (new Vector3(-14f, 15f, -19f), new Vector3(-14f, 0f, 1f)),   // QueueArea
+            (new Vector3(-2f, 12f, -16f), new Vector3(-7f, 0f, 0f)),     // Desks
+            (new Vector3(13f, 14f, -18f), new Vector3(13f, 0f, 0f)),     // BoothsUrn
+            (new Vector3(14f, 11f, -22f), new Vector3(15f, 0f, -8f)),    // CountPrep
+        };
+
+        static bool TryFixedPose(CameraPreset p, out Vector3 pos, out Quaternion rot)
+        {
+            int i = p - CameraPreset.QueueArea;
+            if (i < 0 || i >= Fixed.Length) { pos = default; rot = default; return false; }
+            pos = Fixed[i].pos;
+            rot = Quaternion.LookRotation(Fixed[i].look - pos, Vector3.up);
+            return true;
+        }
+
         Vector3 smoothPos;
         Quaternion smoothRot = Quaternion.identity;
 
@@ -77,8 +96,12 @@ namespace Electoral.World
         void Update()
         {
             if (Input.GetKeyDown(KeyCode.Alpha1)) SetPreset(CameraPreset.Overview);
-            if (Input.GetKeyDown(KeyCode.Alpha2)) SetPreset(CameraPreset.TopDown);
-            if (Input.GetKeyDown(KeyCode.Alpha3)) SetPreset(CameraPreset.Orbit);
+            if (Input.GetKeyDown(KeyCode.Alpha2)) SetPreset(CameraPreset.QueueArea);
+            if (Input.GetKeyDown(KeyCode.Alpha3)) SetPreset(CameraPreset.Desks);
+            if (Input.GetKeyDown(KeyCode.Alpha4)) SetPreset(CameraPreset.BoothsUrn);
+            if (Input.GetKeyDown(KeyCode.Alpha5)) SetPreset(CameraPreset.CountPrep);
+            if (Input.GetKeyDown(KeyCode.Alpha6)) SetPreset(CameraPreset.TopDown);
+            if (Input.GetKeyDown(KeyCode.Alpha7)) SetPreset(CameraPreset.Orbit);
 
             Vector3 pos; Quaternion rot;
             if (Preset == CameraPreset.Orbit)
@@ -106,8 +129,11 @@ namespace Electoral.World
             }
             else
             {
-                var pose = Preset == CameraPreset.TopDown ? topDownPose : overviewPose;
-                pos = pose.position; rot = pose.rotation;
+                if (!TryFixedPose(Preset, out pos, out rot))
+                {
+                    var pose = Preset == CameraPreset.TopDown ? topDownPose : overviewPose;
+                    pos = pose.position; rot = pose.rotation;
+                }
             }
 
             float k = 1f - Mathf.Exp(-transitionSpeed * Time.unscaledDeltaTime);

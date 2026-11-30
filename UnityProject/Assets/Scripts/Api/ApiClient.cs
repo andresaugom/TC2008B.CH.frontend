@@ -58,6 +58,22 @@ namespace Electoral.Api
             return Send("POST", "/sim/reset", body.ToString(Formatting.None), ok, fail);
         }
 
+        /// <summary>Reset replaying a saved run: the effective config of that run plus its injections.</summary>
+        public IEnumerator Reset(string scenario, long? seed, JObject config, string profile, JArray injections,
+            Action<ResetResponse> ok, Action<ApiFailure> fail)
+        {
+            var body = new JObject();
+            if (!string.IsNullOrEmpty(scenario)) body["scenario"] = scenario;
+            if (seed.HasValue) body["seed"] = seed.Value;
+            if (config != null) body["config"] = config;
+            if (!string.IsNullOrEmpty(profile)) body["profile"] = profile;
+            if (injections != null && injections.Count > 0) body["injections"] = injections;
+            return Send("POST", "/sim/reset", body.ToString(Formatting.None), ok, fail);
+        }
+
+        /// <summary>{scenario, seed, config, injections} of the current run (what a replay needs).</summary>
+        public IEnumerator Config(Action<JObject> ok, Action<ApiFailure> fail) => Send("GET", "/sim/config", null, ok, fail);
+
         /// <summary>Injects an event now: earthquake, surge, list_stall, booth_incident or official_absence.
         /// The result's events (the first is "injected") are the ones to apply, like a step result.</summary>
         public IEnumerator Inject(string eventName, JObject parameters, Action<StepResult> ok, Action<ApiFailure> fail)

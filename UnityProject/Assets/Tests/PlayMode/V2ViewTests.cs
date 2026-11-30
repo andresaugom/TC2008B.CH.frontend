@@ -68,6 +68,51 @@ namespace Electoral.Tests
         }
 
         [UnityTest, Timeout(300000)]
+        public IEnumerator InjectButtons_ProduceTheirEventsWithinOneStep_AndRunsCanBeSavedAndReplayed()
+        {
+            yield return LoadMain();
+            var sim = Sim;
+            yield return StartDemo(sim, 120f);
+            while (sim.DisplayTime < 200) yield return null;
+
+            string[] results = new string[5];
+            var specs = InjectCatalog.All;
+            for (int i = 0; i < specs.Length; i++)
+            {
+                int k = i;
+                sim.RequestInject(specs[i].Event, InjectCatalog.Params(specs[i].Key, 2, 1), r => results[k] = r);
+                float t0 = Time.realtimeSinceStartup;
+                while (results[k] == null) { Assert.Less(Time.realtimeSinceStartup - t0, 10f, "no answer for " + specs[k].Key); yield return null; }
+                StringAssert.DoesNotContain("error", results[k], specs[k].Key + ": " + results[k]);
+            }
+            // every injected event is in the ingest log right away (within the same step) and then played
+            Assert.AreEqual(5, sim.Ingest.Recent.Count(e => e.type == EventKind.Injected));
+
+            float t1 = Time.realtimeSinceStartup;
+            while (sim.Display.Recent.Count(e => e.type == EventKind.Injected) < 5)
+            {
+                Assert.Less(Time.realtimeSinceStartup - t1, 30f, "injections were not played");
+                yield return null;
+            }
+            Assert.IsTrue(sim.Display.Recent.Any(e => e.type == EventKind.Surge && e.injected == true));
+            Assert.IsTrue(sim.Display.Recent.Any(e => e.type == EventKind.Earthquake));
+
+            // save the run, then replay it: same scenario and seed, with the five injections
+            string saved = null;
+            sim.SaveRun(p => saved = p);
+            while (saved == null) yield return null;
+            StringAssert.StartsWith("guardada", saved);
+            var run = RunFile.Parse(System.IO.File.ReadAllText(saved.Substring("guardada: ".Length)));
+            Assert.AreEqual(5, run.injections.Count);
+            StringAssert.StartsWith("cargada", sim.LoadLatestRun());
+            float t2 = Time.realtimeSinceStartup;
+            while (!sim.HasRun || sim.DisplayTime > 5 || sim.Seed != 3) { Assert.Less(Time.realtimeSinceStartup - t2, 20f); yield return null; }
+            sim.SetSpeed(3000f);
+            while (sim.Display.Recent.Count(e => e.type == EventKind.Injected) < 5 && sim.State != RunState.Closed) { Assert.Less(Time.realtimeSinceStartup - t2, 120f); yield return null; }
+            Assert.GreaterOrEqual(sim.Display.Recent.Count(e => e.type == EventKind.Injected), 5, "the replay reproduces the injections");
+        }
+
+        [UnityTest, Timeout(300000)]
         public IEnumerator Screenshots()
         {
             string dir = Environment.GetEnvironmentVariable("ELECTORAL_SHOTS_DIR");

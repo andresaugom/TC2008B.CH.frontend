@@ -23,7 +23,11 @@ namespace Electoral.UI
         TextMeshProUGUI timeText, stateText, runText, leftText, banner, debugText;
         Button playButton;
         readonly Button[] speedButtons = new Button[SimController.SpeedSteps.Length];
-        readonly Button[] cameraButtons = new Button[3];
+        readonly Button[] cameraButtons = new Button[7];
+        static readonly CameraPreset[] CamOrder = { CameraPreset.Overview, CameraPreset.QueueArea, CameraPreset.Desks, CameraPreset.BoothsUrn, CameraPreset.CountPrep, CameraPreset.TopDown, CameraPreset.Orbit };
+        static readonly string[] CamNames = { "Panorama [1]", "Filas [2]", "Mesas [3]", "Mamparas [4]", "Escrutinio [5]", "Cenital [6]", "Órbita [7]" };
+        public bool Locked { get; set; }
+        public RectTransform Root => root;
         TextMeshProUGUI scenarioLabel;
         TMPro.TMP_InputField seedInput;
         RectTransform bannerBox;
@@ -95,7 +99,7 @@ namespace Electoral.UI
             var panel = UiKit.Box(root, "LeftPanel", UiKit.Panel);
             UiKit.Anchor(panel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -76), new Vector2(360, 0));
             UiKit.Vertical(panel, 2, 14, fitHeight: true);
-            leftText = UiKit.Label(panel, "", 21f, TextAlignmentOptions.TopLeft, null, "Stats");
+            leftText = UiKit.Label(panel, "", 18f, TextAlignmentOptions.TopLeft, null, "Stats");
             leftText.enableWordWrapping = false;
         }
 
@@ -143,19 +147,18 @@ namespace Electoral.UI
             var spacer = UiKit.Rect(bar, "Spacer");
             spacer.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
 
-            UiKit.Label(bar, "Camera", 20f, TextAlignmentOptions.MidlineLeft, UiKit.TextDim);
-            string[] names = { "Overview [1]", "Top-down [2]", "Orbit [3]" };
-            for (int i = 0; i < 3; i++)
+            UiKit.Label(bar, "Cámara", 20f, TextAlignmentOptions.MidlineLeft, UiKit.TextDim);
+            for (int i = 0; i < CamOrder.Length; i++)
             {
-                var preset = (CameraPreset)i;
-                cameraButtons[i] = UiKit.Button(bar, names[i], () => cameraRig.SetPreset(preset), 150, 44, 20);
+                var preset = CamOrder[i];
+                cameraButtons[i] = UiKit.Button(bar, CamNames[i], () => cameraRig.SetPreset(preset), 128, 44, 18);
             }
         }
 
         void BuildBanner(RectTransform root)
         {
             bannerBox = UiKit.Box(root, "Banner", new Color(0.75f, 0.16f, 0.16f, 0.92f));
-            UiKit.Anchor(bannerBox, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -76), new Vector2(760, 52));
+            UiKit.Anchor(bannerBox, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -196), new Vector2(760, 52));
             banner = UiKit.Label(bannerBox, "", 26f, TextAlignmentOptions.Center, Color.white, "BannerText");
             var r = banner.rectTransform;
             r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
@@ -169,6 +172,7 @@ namespace Electoral.UI
             int n = sim.Scenarios.Count;
             if (n == 0) return;
             scenarioIndex += dir;
+            if (Locked) return;
             if (scenarioIndex >= n) scenarioIndex = -1;
             if (scenarioIndex < -1) scenarioIndex = n - 1;
         }
@@ -177,6 +181,7 @@ namespace Electoral.UI
 
         void NewRun(bool randomSeed)
         {
+            if (Locked) { sim.RequestReset("S7_demo", 3, play: true); return; } // demo mode: the seed is locked
             long? seed = null;
             if (!randomSeed && long.TryParse(seedInput.text, out var s) && s >= 0 && s <= uint.MaxValue) seed = s;
             string scenario = randomSeed ? sim.Scenario : SelectedScenario;
@@ -188,6 +193,7 @@ namespace Electoral.UI
         void Update()
         {
             if (Input.GetKeyDown(KeyCode.Space) && !seedInput.isFocused) sim.TogglePlay();
+            v2?.HandleKeys(seedInput.isFocused);
             if (Time.unscaledTime < nextRefresh) return;
             nextRefresh = Time.unscaledTime + refreshSeconds;
             Refresh();
@@ -210,9 +216,10 @@ namespace Electoral.UI
                 : state == RunState.Closed ? "<color=#9AA7B2>CLOSED</color>" : "Connecting...";
             UiKit.SetButtonLabel(playButton, sim.Playing ? "Pause" : "Play");
             for (int i = 0; i < speedButtons.Length; i++) UiKit.Highlight(speedButtons[i], Mathf.Approximately(sim.Speed, SimController.SpeedSteps[i]));
-            for (int i = 0; i < cameraButtons.Length; i++) UiKit.Highlight(cameraButtons[i], (int)cameraRig.Preset == i);
+            for (int i = 0; i < cameraButtons.Length; i++) UiKit.Highlight(cameraButtons[i], cameraRig.Preset == CamOrder[i]);
             runText.text = sim.HasRun ? $"{(string.IsNullOrEmpty(sim.Scenario) ? "default config" : sim.Scenario)} · seed {sim.Seed} · sim t={Fmt(clock)}" : "";
-            scenarioLabel.text = SelectedScenario ?? "(server default)";
+            scenarioLabel.text = Locked ? "S7_demo (modo demo)" : SelectedScenario ?? "(server default)";
+            seedInput.interactable = !Locked;
 
             sb.Clear();
             sb.AppendLine("<b>QUEUES</b>");
@@ -247,7 +254,7 @@ namespace Electoral.UI
             // banner: connection problems first, then the earthquake closure
             string msg = null;
             if (!sim.Connected) msg = "API unreachable - retrying...";
-            else if (sim.HasRun && !m.StationOpen) msg = "EARTHQUAKE - station evacuated";
+            else if (sim.HasRun && !m.StationOpen && !m.HasOfficials) msg = "EARTHQUAKE - station evacuated"; // schema 2 has its own banner (IncidentBanner)
             bannerBox.gameObject.SetActive(msg != null);
             if (msg != null) banner.text = msg;
 
@@ -258,7 +265,7 @@ namespace Electoral.UI
             closing.Refresh();
 
             // schema_version 2 panels need the world views, which the bootstrap creates after the scene loads
-            if (v2 == null && V2Bootstrap.Instance != null) v2 = new HudV2(root, sim, cameraRig);
+            if (v2 == null && V2Bootstrap.Instance != null) v2 = new HudV2(root, sim, cameraRig, this);
             v2?.Refresh();
         }
 

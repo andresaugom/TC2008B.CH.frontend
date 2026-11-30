@@ -108,6 +108,17 @@ namespace Electoral.UI
             return (scroll, content);
         }
 
+        /// <summary>Calls back with true/false while the pointer is over the button (tooltips).</summary>
+        public static void Hover(Button b, System.Action<bool> onHover)
+        {
+            var trigger = b.gameObject.AddComponent<UnityEngine.EventSystems.EventTrigger>();
+            var enter = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerEnter };
+            enter.callback.AddListener(_ => onHover(true));
+            var exit = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerExit };
+            exit.callback.AddListener(_ => onHover(false));
+            trigger.triggers.Add(enter); trigger.triggers.Add(exit);
+        }
+
         public static void SetButtonLabel(Button b, string text) => b.GetComponentInChildren<TextMeshProUGUI>().text = text;
 
         public static void Highlight(Button b, bool on)

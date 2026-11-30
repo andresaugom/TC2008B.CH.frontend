@@ -36,6 +36,15 @@ namespace Electoral.Core
             return added;
         }
 
+        /// <summary>Time of the first buffered event after <paramref name="after"/> that satisfies the predicate.</summary>
+        public bool TryFindNext(System.Func<SimEvent, bool> predicate, double after, out double t)
+        {
+            foreach (var e in queue)
+                if (e.t > after && predicate(e)) { t = e.t; return true; }
+            t = 0;
+            return false;
+        }
+
         /// <summary>Pops the next event whose simulation time has been reached.</summary>
         public bool TryPopDue(double displayClock, out SimEvent e)
         {

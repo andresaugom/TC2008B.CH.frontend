@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -44,6 +45,45 @@ namespace Electoral.Api
             if (seed.HasValue) body["seed"] = seed.Value;
             return Send("POST", "/sim/reset", body.ToString(Formatting.None), ok, fail);
         }
+
+        /// <summary>Reset with a calibration profile and/or injections to replay (schema_version 2).</summary>
+        public IEnumerator Reset(string scenario, long? seed, string profile, JArray injections,
+            Action<ResetResponse> ok, Action<ApiFailure> fail)
+        {
+            var body = new JObject();
+            if (!string.IsNullOrEmpty(scenario)) body["scenario"] = scenario;
+            if (seed.HasValue) body["seed"] = seed.Value;
+            if (!string.IsNullOrEmpty(profile)) body["profile"] = profile;
+            if (injections != null && injections.Count > 0) body["injections"] = injections;
+            return Send("POST", "/sim/reset", body.ToString(Formatting.None), ok, fail);
+        }
+
+        /// <summary>Injects an event now: earthquake, surge, list_stall, booth_incident or official_absence.
+        /// The result's events (the first is "injected") are the ones to apply, like a step result.</summary>
+        public IEnumerator Inject(string eventName, JObject parameters, Action<StepResult> ok, Action<ApiFailure> fail)
+        {
+            var body = new JObject { ["event"] = eventName };
+            if (parameters != null) body["params"] = parameters;
+            return Send("POST", "/sim/inject", body.ToString(Formatting.None), ok, fail);
+        }
+
+        /// <summary>Inspector view of a voter or an official: state, attributes (never a vote), last decisions.</summary>
+        public IEnumerator Agent(string kind, int id, Action<JObject> ok, Action<ApiFailure> fail)
+            => Send("GET", "/sim/agent/" + kind + "/" + id, null, ok, fail);
+
+        public IEnumerator Series(string stat, int? bins, Action<SeriesDto> ok, Action<ApiFailure> fail)
+            => Send("GET", "/sim/series?stat=" + stat + (bins.HasValue ? "&bins=" + bins.Value : ""), null, ok, fail);
+
+        public IEnumerator Distributions(int bins, Action<Dictionary<string, DistributionDto>> ok, Action<ApiFailure> fail)
+            => Send("GET", "/sim/distributions?bins=" + bins, null, ok, fail);
+
+        /// <summary>The validation card; fails with HTTP 404 when no calibration profile is in use.</summary>
+        public IEnumerator Validation(int reps, Action<ValidationCard> ok, Action<ApiFailure> fail)
+            => Send("GET", "/sim/validation?reps=" + reps, null, ok, fail);
+
+        /// <summary>Final summary; fails with HTTP 409 until the simulation is finished.</summary>
+        public IEnumerator Report(Action<ReportDto> ok, Action<ApiFailure> fail)
+            => Send("GET", "/sim/report", null, ok, fail);
 
         public IEnumerator Step(int ticks, Action<StepResult> ok, Action<ApiFailure> fail)
             => Send("POST", "/sim/step", "{\"ticks\":" + ticks + "}", ok, fail);

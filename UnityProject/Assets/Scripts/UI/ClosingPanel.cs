@@ -53,9 +53,9 @@ namespace Electoral.UI
             {
                 sb.AppendLine("<b>Tally</b>");
                 foreach (var p in r.parties) sb.AppendLine($"  {p}<pos=160>{(r.votes.TryGetValue(p, out var v) ? v : 0)}");
-                if (r.p_hat.HasValue && r.ci95 != null && r.ci95.Count == 2)
+                if (r.PHat.HasValue && r.Ci95 != null)
                 {
-                    sb.AppendLine($"  p-hat (party A) = {r.p_hat:0.000}   95% CI [{V(r.ci95[0]):0.000}, {V(r.ci95[1]):0.000}]   n = {r.n}");
+                    sb.AppendLine($"  p-hat (party A) = {r.PHat:0.000}   95% CI [{V(r.Ci95[0]):0.000}, {V(r.Ci95[1]):0.000}]   n = {r.n}");
                     sb.AppendLine($"  z = {V(r.z):0.00}, p-value = {V(r.p_value):0.000}   =>  <b>{(r.tie ? "tie" : r.winner)}</b>");
                 }
                 else sb.AppendLine("  nobody voted");

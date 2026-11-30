@@ -29,3 +29,9 @@ Unity -batchmode -nographics -projectPath UnityProject -runTests -testPlatform P
 Opt-in PlayMode tests: `ELECTORAL_OUTAGE_TEST=1` (kill and restart the API while it runs) and `ELECTORAL_SHOTS_DIR=<dir>` (screenshots; needs a graphics device, so no `-nographics`).
 
 Fixtures are recorded with `tools/record_fixture.py` (see the docstring).
+
+## Running the Core tests without Unity
+
+`dotnet test tools/CoreTests` compiles the Unity-free `Core/` layer and runs the EditMode tests
+with plain .NET (a small shim stands in for `UnityEngine.Application.dataPath`). It does not
+replace the Unity test runner for anything that touches the scene.

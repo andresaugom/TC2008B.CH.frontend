@@ -9,6 +9,8 @@ namespace Electoral.Core
         public string Role, State = OfficialState.Ausente, Origin;
         public string PostKind;   // desk | coordination | none | ...
         public int PostIndex = -1;
+        /// <summary>0..1, known only from snapshots (events do not carry it); -1 = not known yet.</summary>
+        public double Fatigue = -1;
     }
 
     public sealed class DeskRecord
@@ -445,7 +447,7 @@ namespace Electoral.Core
                 foreach (var o in s.officials)
                 {
                     var r = GetOfficial(o.id);
-                    r.Role = o.role; r.State = o.state; r.Origin = o.origin;
+                    r.Role = o.role; r.State = o.state; r.Origin = o.origin; r.Fatigue = o.fatigue;
                     r.PostKind = o.post != null ? (string)o.post["kind"] : null;
                     r.PostIndex = o.post != null && o.post["index"] != null ? (int)o.post["index"] : -1;
                 }
@@ -458,6 +460,13 @@ namespace Electoral.Core
                 NoticeBoardT = s.notice_board.age_s.HasValue ? s.clock_s - (int)s.notice_board.age_s.Value : -1;
             }
             PrepStage = s.prep?.stage; PrepAttempt = s.prep?.attempt ?? 0;
+        }
+
+        /// <summary>Takes the fatigue of every official from a snapshot (the only place it is published).</summary>
+        public void AdoptFatigue(Snapshot s)
+        {
+            if (s.officials == null) return;
+            foreach (var o in s.officials) if (Officials.TryGetValue(o.id, out var r)) r.Fatigue = o.fatigue;
         }
 
         /// <summary>

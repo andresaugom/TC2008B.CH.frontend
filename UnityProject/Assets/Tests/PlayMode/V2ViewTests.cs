@@ -1,0 +1,112 @@
+using System;
+using System.Collections;
+using System.Linq;
+using Electoral.Core;
+using Electoral.State;
+using Electoral.World;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Electoral.Tests
+{
+    /// <summary>
+    /// Runtime smoke tests of the schema_version 2 views against a REAL API on http://127.0.0.1:5000
+    /// (S7_demo). Unity fails a test on any exception or error log, so a clean run also means no missing
+    /// references. Optional screenshots: ELECTORAL_SHOTS_DIR=/some/dir (needs a graphics device).
+    /// </summary>
+    public class V2ViewTests
+    {
+        static SimController Sim => UnityEngine.Object.FindFirstObjectByType<SimController>();
+
+        IEnumerator LoadMain()
+        {
+            yield return SceneManager.LoadSceneAsync("Main", LoadSceneMode.Single);
+            yield return null;
+        }
+
+        IEnumerator StartDemo(SimController sim, float speed)
+        {
+            sim.RequestReset("S7_demo", 3, play: true);
+            sim.SetSpeed(speed);
+            float t0 = Time.realtimeSinceStartup;
+            while (!sim.HasRun || sim.Seed != 3 || sim.Scenario != "S7_demo")
+            {
+                Assert.Less(Time.realtimeSinceStartup - t0, 30f, "reset did not complete: " + sim.LastError);
+                yield return null;
+            }
+        }
+
+        [UnityTest, Timeout(300000)]
+        public IEnumerator DemoDay_RunsToTheEnd_WithOfficialsMessagesAndBoard()
+        {
+            yield return LoadMain();
+            var sim = Sim;
+            Assert.NotNull(V2Bootstrap.Instance, "the V2 views must start themselves");
+            sim.ReconcileEverySeconds = 1f;
+            yield return StartDemo(sim, 1500f);
+
+            var v2 = V2Bootstrap.Instance;
+            int maxOfficials = 0, maxBubbles = 0, maxDeskViews = 0;
+            float deadline = Time.realtimeSinceStartup + 240f;
+            while (sim.State != RunState.Closed || sim.FinalMetrics == null)
+            {
+                Assert.Less(Time.realtimeSinceStartup, deadline, $"timeout: state={sim.State} t={sim.DisplayTime} err={sim.LastError}");
+                maxOfficials = Mathf.Max(maxOfficials, v2.Officials.Views.Values.Count(o => o.Visible));
+                maxBubbles = Mathf.Max(maxBubbles, v2.Messages.AliveBubbles);
+                maxDeskViews = Mathf.Max(maxDeskViews, v2.Props.DeskCount);
+                yield return null;
+            }
+            Assert.AreEqual(0, sim.ReconcileMismatches, sim.LastMismatch);
+            Assert.GreaterOrEqual(maxOfficials, 5, "officials should be on screen");
+            Assert.LessOrEqual(maxBubbles, BubbleBudget.MaxAlive, "bubble budget");
+            Assert.AreEqual(6, maxDeskViews, "S7_demo has six desks");
+            Assert.Greater(sim.Display.MessageCounts.Values.Sum(), 20);
+            Assert.AreEqual(Phase.Done, sim.Display.PhaseNow);
+        }
+
+        [UnityTest, Timeout(300000)]
+        public IEnumerator Screenshots()
+        {
+            string dir = Environment.GetEnvironmentVariable("ELECTORAL_SHOTS_DIR");
+            if (string.IsNullOrEmpty(dir)) Assert.Ignore("set ELECTORAL_SHOTS_DIR");
+            System.IO.Directory.CreateDirectory(dir);
+            yield return LoadMain();
+            var sim = Sim;
+            yield return StartDemo(sim, 60f);
+            var cam = UnityEngine.Object.FindFirstObjectByType<CameraRig>();
+
+            IEnumerator Shot(string name)
+            {
+                var camera = Camera.main;
+                var canvas = UnityEngine.Object.FindFirstObjectByType<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = camera; canvas.planeDistance = 1f;
+                var rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                camera.targetTexture = rt;
+                yield return null;
+                camera.Render();
+                RenderTexture.active = rt;
+                var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); tex.Apply();
+                RenderTexture.active = null; camera.targetTexture = null;
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
+                UnityEngine.Object.Destroy(tex); rt.Release();
+            }
+
+            // moments of S7_demo: install, a message, the surge/stall, the earthquake, counting, PREP
+            float[] stops = { 120, 900, 3700, 5450, 7250, 36600, 37700 };
+            string[] names = { "1_install", "2_messages", "3_surge", "4_stall", "5_quake", "6_count", "7_prep" };
+            for (int i = 0; i < stops.Length; i++)
+            {
+                sim.SetSpeed(i == 0 ? 60f : 400f);
+                float t0 = Time.realtimeSinceStartup;
+                while (sim.DisplayTime < stops[i] && Time.realtimeSinceStartup - t0 < 150) yield return null;
+                sim.SetSpeed(1f);
+                yield return new WaitForSeconds(0.6f);
+                yield return Shot(names[i]);
+            }
+        }
+    }
+}

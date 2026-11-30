@@ -1,7 +1,7 @@
 {
   "name": "Electoral.World",
   "rootNamespace": "Electoral.World",
-  "references": ["Electoral.Core","Electoral.State"],
+  "references": ["Electoral.Core","Electoral.State","Unity.TextMeshPro"],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

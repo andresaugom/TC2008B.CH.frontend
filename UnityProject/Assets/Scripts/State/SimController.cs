@@ -46,6 +46,10 @@ namespace Electoral.State
         public long Seed { get; private set; }
         public int TotalVoters { get; private set; }
         public List<string> Scenarios { get; } = new List<string>();
+        /// <summary>Lane of each voter in per-desk mode (snapshots + events), see <see cref="LaneBook"/>.</summary>
+        public LaneBook Lanes { get; } = new LaneBook();
+        /// <summary>The run uses one lane per desk (agents.queue_discipline == per_desk).</summary>
+        public bool PerDesk { get; private set; }
         public MetricsDto Metrics { get; private set; }
         public MetricsDto FinalMetrics { get; private set; }
         public string LastError { get; private set; } = "";
@@ -109,6 +113,7 @@ namespace Electoral.State
             while (Buffer.TryPopDue(Clock.Time, out var e))
             {
                 Display.Apply(e);
+                Lanes.Apply(e);
                 DisplayEvent?.Invoke(e);
                 CheckPending();
             }
@@ -126,11 +131,18 @@ namespace Electoral.State
                 if (snap.seq < Display.LastSeq) continue;   // display moved past it, cannot compare
                 ReconcileChecks++;
                 var diff = Display.Diff(snap);
-                if (diff.Count == 0) continue;
+                if (diff.Count == 0)
+                {
+                    // the picture is right: take what events do not carry (lanes, fatigue) from the snapshot
+                    Lanes.AdoptSnapshot(snap);
+                    Display.AdoptFatigue(snap);
+                    continue;
+                }
                 ReconcileMismatches++;
                 LastMismatch = $"seq {snap.seq}: {string.Join("; ", diff)}";
                 Debug.LogWarning("[reconcile] display differs from /sim/state, resyncing scene. " + LastMismatch);
                 Display.LoadSnapshot(snap);
+                Lanes.AdoptSnapshot(snap);
                 SceneResync?.Invoke();
             }
         }
@@ -217,6 +229,8 @@ namespace Electoral.State
             if (resp == null) yield break;
 
             Scenario = resp.scenario ?? ""; Seed = resp.seed;
+            PerDesk = (string)resp.config?["agents"]?["queue_discipline"] == "per_desk";
+            Lanes.Clear();
             TotalVoters = resp.config != null ? (int?)resp.config["n_voters"] ?? 0 : 0;
             var s = resp.state;
             Ingest.Reset(s.resources.verifiers.Count, s.resources.booths.Count, s.resources.urn.Count);
@@ -322,6 +336,7 @@ namespace Electoral.State
         {
             Ingest.LoadSnapshot(snap);
             Display.LoadSnapshot(snap);
+            Lanes.AdoptSnapshot(snap);
             Buffer.Reset(snap.seq);
             pending.Clear();
             Clock.Reset(snap.clock_s);

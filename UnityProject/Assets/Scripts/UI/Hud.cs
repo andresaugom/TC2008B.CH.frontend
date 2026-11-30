@@ -28,6 +28,8 @@ namespace Electoral.UI
         TMPro.TMP_InputField seedInput;
         RectTransform bannerBox;
         ClosingPanel closing;
+        RectTransform root;
+        HudV2 v2;
         int scenarioIndex; // -1 = server default
         float nextRefresh;
         readonly StringBuilder sb = new StringBuilder(1024);
@@ -55,7 +57,7 @@ namespace Electoral.UI
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = 0.5f;
-            var root = (RectTransform)canvasGo.transform;
+            root = (RectTransform)canvasGo.transform;
 
             BuildTopBar(root);
             BuildLeftPanel(root);
@@ -232,6 +234,14 @@ namespace Electoral.UI
             sb.AppendLine($"  Abandoned<pos=225>{m.Abandoned}");
             sb.AppendLine($"  Invalid document<pos=225>{m.Invalid}");
             sb.AppendLine($"  Left after quake<pos=225>{m.AbandonedEarthquake}");
+            if (m.HasOfficials)
+            {
+                sb.AppendLine("<b>EXIT CAUSES</b>");
+                foreach (var reason in ExitStyle.Reasons)
+                    if (m.Exits.TryGetValue(reason, out var n) && n > 0) sb.AppendLine($"  {ExitStyle.Label(reason)}<pos=225>{n}");
+                int msgs = 0; foreach (var c in m.MessageCounts.Values) msgs += c;
+                sb.AppendLine($"  Messages sent<pos=225>{msgs}");
+            }
             leftText.text = sb.ToString();
 
             // banner: connection problems first, then the earthquake closure
@@ -246,6 +256,10 @@ namespace Electoral.UI
                 + $"\nbuffer: {sim.Buffer.Count} events";
 
             closing.Refresh();
+
+            // schema_version 2 panels need the world views, which the bootstrap creates after the scene loads
+            if (v2 == null && V2Bootstrap.Instance != null) v2 = new HudV2(root, sim, cameraRig);
+            v2?.Refresh();
         }
 
         static string Cap(string s) => char.ToUpper(s[0]) + s.Substring(1);

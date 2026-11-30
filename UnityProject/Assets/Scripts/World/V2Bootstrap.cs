@@ -20,6 +20,7 @@ namespace Electoral.World
         public VoterFx VoterEffects { get; private set; }
         public DeskLayer Desks { get; private set; }
         public IncidentLayer Incidents { get; private set; }
+        public AgentPicker Picker { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoStart()
@@ -66,6 +67,9 @@ namespace Electoral.World
             Desks = deskGo.AddComponent<DeskLayer>(); Desks.Init(sim, Props);
             var incGo = new GameObject("IncidentLayer"); incGo.transform.SetParent(transform, false);
             Incidents = incGo.AddComponent<IncidentLayer>(); Incidents.Init(sim, Props, mapper, Floating);
+
+            var pickGo = new GameObject("AgentPicker"); pickGo.transform.SetParent(transform, false);
+            Picker = pickGo.AddComponent<AgentPicker>(); Picker.Init(sim, pool, Officials);
 
             sim.RunStarted += OnRun;
             sim.SceneResync += OnRun;

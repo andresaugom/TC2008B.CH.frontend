@@ -1,0 +1,696 @@
+{
+ "balk_voter": {
+  "attributes": {
+   "civic": 0.545,
+   "infant": false,
+   "lane": null,
+   "mobility_limited": false,
+   "official": false,
+   "patience_s": 897,
+   "pregnant": false,
+   "retries_left": 1,
+   "senior": false
+  },
+  "decisions": [
+   {
+    "inputs": {
+     "p_stay": 0.069,
+     "source": "board",
+     "wait_est_s": 838
+    },
+    "outcome": "balk",
+    "rule": "V1",
+    "t": 3720
+   }
+  ],
+  "id": 14,
+  "kind": "voter",
+  "state": "ABANDONO"
+ },
+ "officials": [
+  {
+   "attributes": {
+    "fatigue": 0.0,
+    "skill": 0.971
+   },
+   "decisions": [
+    {
+     "outcome": "INSTALANDO",
+     "role": "presidente",
+     "rule": "state",
+     "t": 0
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "presidente",
+     "rule": "state",
+     "t": 0
+    },
+    {
+     "outcome": "INCIDENTE",
+     "role": "presidente",
+     "rule": "state",
+     "t": 5401
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "presidente",
+     "rule": "state",
+     "t": 5558
+    },
+    {
+     "outcome": "EVACUADO",
+     "role": "presidente",
+     "rule": "state",
+     "t": 7200
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "presidente",
+     "rule": "state",
+     "t": 7925
+    }
+   ],
+   "id": 1,
+   "kind": "official",
+   "origin": "board",
+   "post": {
+    "kind": "coordination"
+   },
+   "role": "presidente",
+   "state": "LIBRE",
+   "stats": {
+    "breaks": 0,
+    "messages_sent": 38
+   }
+  },
+  {
+   "attributes": {
+    "fatigue": 0.0083,
+    "skill": 1.096
+   },
+   "decisions": [
+    {
+     "outcome": "ATENDIENDO",
+     "role": "secretario",
+     "rule": "state",
+     "t": 4978
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "secretario",
+     "rule": "state",
+     "t": 5183
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "secretario",
+     "rule": "state",
+     "t": 5183
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "secretario",
+     "rule": "state",
+     "t": 5458
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "secretario",
+     "rule": "state",
+     "t": 5880
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "secretario",
+     "rule": "state",
+     "t": 6340
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "secretario",
+     "rule": "state",
+     "t": 6340
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "secretario",
+     "rule": "state",
+     "t": 6606
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "secretario",
+     "rule": "state",
+     "t": 6606
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "secretario",
+     "rule": "state",
+     "t": 7007
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "secretario",
+     "rule": "state",
+     "t": 7007
+    },
+    {
+     "outcome": "EVACUADO",
+     "role": "secretario",
+     "rule": "state",
+     "t": 7200
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "secretario",
+     "rule": "state",
+     "t": 7917
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "secretario",
+     "rule": "state",
+     "t": 7980
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "secretario",
+     "rule": "state",
+     "t": 8374
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "secretario",
+     "rule": "state",
+     "t": 8374
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "secretario",
+     "rule": "state",
+     "t": 8639
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "secretario",
+     "rule": "state",
+     "t": 8639
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "secretario",
+     "rule": "state",
+     "t": 8773
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "secretario",
+     "rule": "state",
+     "t": 8880
+    }
+   ],
+   "id": 2,
+   "kind": "official",
+   "origin": "board",
+   "post": {
+    "index": 0,
+    "kind": "desk"
+   },
+   "role": "secretario",
+   "state": "ATENDIENDO",
+   "stats": {
+    "breaks": 0,
+    "messages_sent": 1
+   }
+  },
+  {
+   "attributes": {
+    "fatigue": 0.0,
+    "skill": 0.928
+   },
+   "decisions": [
+    {
+     "outcome": "AUSENTE",
+     "role": "escrutador_1",
+     "rule": "state",
+     "t": 0
+    }
+   ],
+   "id": 3,
+   "kind": "official",
+   "origin": "board",
+   "post": {
+    "kind": "none"
+   },
+   "role": "escrutador_1",
+   "state": "AUSENTE",
+   "stats": {
+    "breaks": 0,
+    "messages_sent": 0
+   }
+  },
+  {
+   "attributes": {
+    "fatigue": 0.0683,
+    "skill": 1.11
+   },
+   "decisions": [
+    {
+     "outcome": "ATENDIENDO",
+     "role": "escrutador_1",
+     "rule": "state",
+     "t": 4066
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "escrutador_1",
+     "rule": "state",
+     "t": 4470
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "escrutador_1",
+     "rule": "state",
+     "t": 4470
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "escrutador_1",
+     "rule": "state",
+     "t": 4674
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "escrutador_1",
+     "rule": "state",
+     "t": 4740
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "escrutador_1",
+     "rule": "state",
+     "t": 4942
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "escrutador_1",
+     "rule": "state",
+     "t": 5880
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "escrutador_1",
+     "rule": "state",
+     "t": 6280
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "escrutador_1",
+     "rule": "state",
+     "t": 6280
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "escrutador_1",
+     "rule": "state",
+     "t": 6616
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "escrutador_1",
+     "rule": "state",
+     "t": 6616
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "escrutador_1",
+     "rule": "state",
+     "t": 7023
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "escrutador_1",
+     "rule": "state",
+     "t": 7023
+    },
+    {
+     "outcome": "EVACUADO",
+     "role": "escrutador_1",
+     "rule": "state",
+     "t": 7200
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "escrutador_1",
+     "rule": "state",
+     "t": 7931
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "escrutador_1",
+     "rule": "state",
+     "t": 7998
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "escrutador_1",
+     "rule": "state",
+     "t": 8331
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "escrutador_1",
+     "rule": "state",
+     "t": 8331
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "escrutador_1",
+     "rule": "state",
+     "t": 8734
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "escrutador_1",
+     "rule": "state",
+     "t": 8734
+    }
+   ],
+   "id": 4,
+   "kind": "official",
+   "origin": "board",
+   "post": {
+    "index": 1,
+    "kind": "desk"
+   },
+   "role": "escrutador_1",
+   "state": "ATENDIENDO",
+   "stats": {
+    "breaks": 0,
+    "messages_sent": 0
+   }
+  },
+  {
+   "attributes": {
+    "fatigue": 0.0,
+    "skill": 0.954
+   },
+   "decisions": [
+    {
+     "outcome": "LIBRE",
+     "role": "escrutador_2",
+     "rule": "state",
+     "t": 4176
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "escrutador_2",
+     "rule": "state",
+     "t": 4176
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "escrutador_2",
+     "rule": "state",
+     "t": 4292
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "escrutador_2",
+     "rule": "state",
+     "t": 4740
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "escrutador_2",
+     "rule": "state",
+     "t": 5026
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "escrutador_2",
+     "rule": "state",
+     "t": 5026
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "escrutador_2",
+     "rule": "state",
+     "t": 5141
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "escrutador_2",
+     "rule": "state",
+     "t": 5220
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "escrutador_2",
+     "rule": "state",
+     "t": 5506
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "escrutador_2",
+     "rule": "state",
+     "t": 6660
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "escrutador_2",
+     "rule": "state",
+     "t": 7061
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "escrutador_2",
+     "rule": "state",
+     "t": 7061
+    },
+    {
+     "outcome": "EVACUADO",
+     "role": "escrutador_2",
+     "rule": "state",
+     "t": 7200
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "escrutador_2",
+     "rule": "state",
+     "t": 7936
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "escrutador_2",
+     "rule": "state",
+     "t": 8220
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "escrutador_2",
+     "rule": "state",
+     "t": 8449
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "escrutador_2",
+     "rule": "state",
+     "t": 8449
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "escrutador_2",
+     "rule": "state",
+     "t": 8737
+    },
+    {
+     "outcome": "ATENDIENDO",
+     "role": "escrutador_2",
+     "rule": "state",
+     "t": 8737
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "escrutador_2",
+     "rule": "state",
+     "t": 8853
+    }
+   ],
+   "id": 5,
+   "kind": "official",
+   "origin": "suplente",
+   "post": {
+    "index": 2,
+    "kind": "desk"
+   },
+   "role": "escrutador_2",
+   "state": "LIBRE",
+   "stats": {
+    "breaks": 0,
+    "messages_sent": 0
+   }
+  },
+  {
+   "attributes": {
+    "fatigue": 0.0,
+    "skill": 0.783
+   },
+   "decisions": [
+    {
+     "outcome": "INSTALANDO",
+     "role": "suplente_1",
+     "rule": "state",
+     "t": 0
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "suplente_1",
+     "rule": "state",
+     "t": 0
+    },
+    {
+     "outcome": "EVACUADO",
+     "role": "suplente_1",
+     "rule": "state",
+     "t": 7200
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "suplente_1",
+     "rule": "state",
+     "t": 7941
+    }
+   ],
+   "id": 6,
+   "kind": "official",
+   "origin": "suplente",
+   "post": {
+    "index": 3,
+    "kind": "desk"
+   },
+   "role": "suplente_1",
+   "state": "LIBRE",
+   "stats": {
+    "breaks": 0,
+    "messages_sent": 0
+   }
+  },
+  {
+   "attributes": {
+    "fatigue": 0.0,
+    "skill": 0.676
+   },
+   "decisions": [
+    {
+     "outcome": "INSTALANDO",
+     "role": "suplente_2",
+     "rule": "state",
+     "t": 0
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "suplente_2",
+     "rule": "state",
+     "t": 0
+    },
+    {
+     "outcome": "EVACUADO",
+     "role": "suplente_2",
+     "rule": "state",
+     "t": 7200
+    },
+    {
+     "outcome": "LIBRE",
+     "role": "suplente_2",
+     "rule": "state",
+     "t": 8109
+    }
+   ],
+   "id": 7,
+   "kind": "official",
+   "origin": "suplente",
+   "post": {
+    "index": 4,
+    "kind": "desk"
+   },
+   "role": "suplente_2",
+   "state": "LIBRE",
+   "stats": {
+    "breaks": 0,
+    "messages_sent": 0
+   }
+  }
+ ],
+ "return_voter": {
+  "attributes": {
+   "civic": 0.37,
+   "infant": false,
+   "lane": null,
+   "mobility_limited": false,
+   "official": false,
+   "patience_s": 1808,
+   "pregnant": false,
+   "retries_left": 1,
+   "senior": false
+  },
+  "decisions": [
+   {
+    "inputs": {
+     "p_stay": 0.996,
+     "source": "board",
+     "wait_est_s": 90
+    },
+    "outcome": "stay",
+    "rule": "V1",
+    "t": 5160
+   },
+   {
+    "inputs": {
+     "p_return": 0.548
+    },
+    "outcome": "leave",
+    "rule": "V8",
+    "t": 8108
+   }
+  ],
+  "id": 28,
+  "kind": "voter",
+  "state": "ABANDONO_SISMO"
+ },
+ "yield_voter": {
+  "attributes": {
+   "civic": 0.736,
+   "infant": false,
+   "lane": null,
+   "mobility_limited": false,
+   "official": false,
+   "patience_s": 1972,
+   "pregnant": false,
+   "retries_left": 1,
+   "senior": false
+  },
+  "decisions": [
+   {
+    "inputs": {
+     "p_stay": 0.997,
+     "source": "board",
+     "wait_est_s": 114
+    },
+    "outcome": "stay",
+    "rule": "V1",
+    "t": 3360
+   },
+   {
+    "outcome": "yielded",
+    "rule": "V4",
+    "t": 3705
+   }
+  ],
+  "id": 13,
+  "kind": "voter",
+  "state": "FINALIZADO"
+ }
+}

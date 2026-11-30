@@ -1,7 +1,7 @@
 {
   "name": "Electoral.UI",
   "rootNamespace": "Electoral.UI",
-  "references": ["Electoral.Core","Electoral.State","Electoral.World","Unity.TextMeshPro","UnityEngine.UI"],
+  "references": ["Electoral.Core","Electoral.State","Electoral.World","Electoral.Api","Unity.TextMeshPro","UnityEngine.UI"],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

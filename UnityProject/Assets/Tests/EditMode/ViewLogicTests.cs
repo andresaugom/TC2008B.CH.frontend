@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Electoral.Core;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -288,6 +289,50 @@ namespace Electoral.Tests
             foreach (var v in snap.voters.Where(v => v.patience_s.HasValue)) Assert.AreEqual(v.patience_s.Value, book.PatienceOf(v.id));
             book.Clear();
             Assert.AreEqual(-1, book.PatienceOf(snap.voters[0].id));
+        }
+
+        static JObject AgentFixture(string key) => (JObject)JObject.Parse(File.ReadAllText(
+            Path.Combine(Application.dataPath, "Tests/EditMode/Fixtures", "agents_S7_demo_seed3_t9000.json")))[key];
+
+        [Test]
+        public void Inspector_ShowsAVoterDecisionHistoryWithItsInputs_AndNeverAVote()
+        {
+            var a = AgentFixture("return_voter");
+            var summary = InspectorText.Summary(a);
+            StringAssert.Contains("Elector 28", summary[0]);
+            Assert.IsTrue(summary.Any(x => x.StartsWith("Paciencia")));
+            var dec = InspectorText.Decisions(a);
+            Assert.AreEqual(2, dec.Count);
+            StringAssert.Contains("¿Vuelvo tras el sismo?", dec[0], "newest first");
+            StringAssert.Contains("p(volver) 0.55", dec[0]);
+            StringAssert.Contains("no vuelve", dec[0]);
+            StringAssert.Contains("p(quedarse) 1.00", dec[1]);
+            foreach (var line in summary.Concat(dec)) StringAssert.DoesNotContain("vot_", line.ToLower());
+            Assert.IsNull(a["vote"], "the API must not send a vote");
+        }
+
+        [Test]
+        public void Inspector_ShowsAnOfficialWithStateFatigueAndDecisions()
+        {
+            var off = (JArray)JObject.Parse(File.ReadAllText(Path.Combine(Application.dataPath, "Tests/EditMode/Fixtures", "agents_S7_demo_seed3_t9000.json")))["officials"];
+            Assert.Greater(off.Count, 3);
+            foreach (JObject o in off)
+            {
+                var s = InspectorText.Summary(o);
+                StringAssert.StartsWith("Funcionario", s[0]);
+                Assert.IsTrue(s.Any(x => x.StartsWith("Fatiga")));
+                foreach (var d in InspectorText.Decisions(o)) Assert.IsNotEmpty(d);
+            }
+        }
+
+        [Test]
+        public void Inspector_ToleratesMissingFields()
+        {
+            Assert.AreEqual(0, InspectorText.Summary(null).Count);
+            Assert.AreEqual(0, InspectorText.Decisions(new JObject()).Count);
+            Assert.DoesNotThrow(() => InspectorText.Summary(JObject.Parse("{\"kind\":\"voter\",\"id\":3}")));
+            Assert.DoesNotThrow(() => InspectorText.Summary(JObject.Parse("{\"kind\":\"official\",\"id\":3}")));
+            Assert.AreEqual("media", InspectorText.CivicBand(0.5));
         }
 
         [Test]

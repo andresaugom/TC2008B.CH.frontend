@@ -89,6 +89,25 @@ namespace Electoral.UI
             return b;
         }
 
+        /// <summary>A vertical scroll view: returns the content rect (give it a TMP label with a ContentSizeFitter).</summary>
+        public static (ScrollRect scroll, RectTransform content) Scroll(Transform parent, string name, Color background)
+        {
+            var root = Box(parent, name, background);
+            var scroll = root.gameObject.AddComponent<ScrollRect>();
+            var viewport = Rect(root, "Viewport");
+            viewport.anchorMin = Vector2.zero; viewport.anchorMax = Vector2.one;
+            viewport.offsetMin = new Vector2(6, 6); viewport.offsetMax = new Vector2(-6, -6);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var content = Rect(viewport, "Content");
+            content.anchorMin = new Vector2(0, 1); content.anchorMax = new Vector2(1, 1); content.pivot = new Vector2(0.5f, 1);
+            content.anchoredPosition = Vector2.zero; content.sizeDelta = Vector2.zero;
+            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            scroll.viewport = viewport; scroll.content = content;
+            scroll.horizontal = false; scroll.vertical = true; scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 30f;
+            return (scroll, content);
+        }
+
         public static void SetButtonLabel(Button b, string text) => b.GetComponentInChildren<TextMeshProUGUI>().text = text;
 
         public static void Highlight(Button b, bool on)

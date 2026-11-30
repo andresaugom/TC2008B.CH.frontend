@@ -49,6 +49,7 @@ namespace Electoral.Tests
 
             var v2 = V2Bootstrap.Instance;
             int maxOfficials = 0, maxBubbles = 0, maxDeskViews = 0;
+            v2.Picker.Select("official", 1); // the inspector panel fetches /sim/agent/official/1 while the day runs
             float deadline = Time.realtimeSinceStartup + 240f;
             while (sim.State != RunState.Closed || sim.FinalMetrics == null)
             {
@@ -100,6 +101,8 @@ namespace Electoral.Tests
             string[] names = { "1_install", "2_messages", "3_surge", "4_stall", "5_quake", "6_count", "7_prep" };
             for (int i = 0; i < stops.Length; i++)
             {
+                if (i == 1) V2Bootstrap.Instance.Picker.Select("official", 1);
+                if (i == 3) V2Bootstrap.Instance.Picker.Select("voter", 9);
                 sim.SetSpeed(i == 0 ? 60f : 400f);
                 float t0 = Time.realtimeSinceStartup;
                 while (sim.DisplayTime < stops[i] && Time.realtimeSinceStartup - t0 < 150) yield return null;

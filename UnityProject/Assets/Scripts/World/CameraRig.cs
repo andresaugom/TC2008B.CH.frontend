@@ -40,8 +40,19 @@ namespace Electoral.World
 
         void OnEvent(SimEvent e) { if (e.type == EventKind.Earthquake && FxSettings.Shake) shake = 2.5f; }
 
+        Transform follow;
+        public bool Following => follow != null;
+
+        /// <summary>Orbit camera attached to a moving target (the inspector's "follow" button). Moving the pivot or picking a preset detaches it.</summary>
+        public void Follow(Transform target)
+        {
+            SetPreset(CameraPreset.Orbit);
+            follow = target;
+        }
+
         public void SetPreset(CameraPreset p)
         {
+            follow = null;
             if (p == CameraPreset.Orbit && Preset != CameraPreset.Orbit)
             {
                 // continue from where the camera is now
@@ -81,6 +92,11 @@ namespace Electoral.World
                         pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * 3f, 5f, 89f);
                     }
                     distance = Mathf.Clamp(distance - Input.mouseScrollDelta.y * 2f, 5f, 80f);
+                }
+                if (follow != null)
+                {
+                    pivot = Vector3.Lerp(pivot, follow.position, 1f - Mathf.Exp(-6f * Time.unscaledDeltaTime));
+                    if (Input.GetAxisRaw("Horizontal") != 0f || Input.GetAxisRaw("Vertical") != 0f) follow = null;
                 }
                 var yawRot = Quaternion.Euler(0f, yaw + 180f, 0f);
                 pivot += (yawRot * Vector3.right * Input.GetAxisRaw("Horizontal")

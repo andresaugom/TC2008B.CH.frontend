@@ -470,3 +470,120 @@ namespace Electoral.Core
         }
     }
 }
+
+namespace Electoral.Core
+{
+    using Newtonsoft.Json.Linq;
+
+    /// <summary>
+    /// Text of the agent inspector (F1 section 8) from <c>GET /sim/agent/{kind}/{id}</c>. The API never sends a vote;
+    /// this only formats what it sends (attributes, state and the last decisions with their perceived inputs).
+    /// </summary>
+    public static class InspectorText
+    {
+        /// <summary>The decision rules of the model (agency.py), in plain Spanish.</summary>
+        public static string RuleLabel(string rule)
+        {
+            switch (rule)
+            {
+                case "V1": return "¿Me formo? (espera estimada vs. paciencia)";
+                case "V3": return "¿Sigo esperando? (espera restante vs. paciencia)";
+                case "V4": return "Cede su lugar";
+                case "V5": return "¿Cambio de fila?";
+                case "V7": return "Llamado a ser funcionario";
+                case "V8": return "¿Vuelvo tras el sismo?";
+                case "P4": return "Petición de abrir o cerrar mesa";
+                case "state": return "Cambio de estado";
+                default: return rule ?? "?";
+            }
+        }
+
+        static string Minutes(JToken s) => s == null || s.Type == JTokenType.Null ? "—" : $"{(double)s / 60.0:0.#} min";
+
+        /// <summary>The perceived inputs of one decision, as "espera 3 min, p(quedarse) 0.87".</summary>
+        public static string Inputs(JObject inputs)
+        {
+            if (inputs == null || inputs.Count == 0) return "";
+            var parts = new List<string>();
+            foreach (var p in inputs.Properties())
+            {
+                switch (p.Name)
+                {
+                    case "wait_est_s": parts.Add("espera " + Minutes(p.Value)); break;
+                    case "p_stay": parts.Add("p(quedarse) " + ((double)p.Value).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)); break;
+                    case "p_return": parts.Add("p(volver) " + ((double)p.Value).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)); break;
+                    case "source": parts.Add("fuente " + ((string)p.Value == "board" ? "tablero" : "propia")); break;
+                    case "open_after": parts.Add("mesas abiertas " + p.Value); break;
+                    default: parts.Add(p.Name + " " + p.Value); break;
+                }
+            }
+            return string.Join(", ", parts);
+        }
+
+        public static string Outcome(string o)
+        {
+            switch (o)
+            {
+                case "stay": return "se queda"; case "balk": return "no se forma"; case "return": return "vuelve"; case "leave": return "no vuelve";
+                case "yielded": return "cedió"; case "accept": return "acepta"; case "decline": return "rechaza"; case "granted": return "concedido"; case "denied": return "negado";
+                default: return o ?? "?";
+            }
+        }
+
+        public static string CivicBand(double civic) => civic < 0.34 ? "baja" : civic < 0.67 ? "media" : "alta";
+
+        /// <summary>Header and attribute lines of an inspected agent; never throws on missing fields.</summary>
+        public static List<string> Summary(JObject a)
+        {
+            var l = new List<string>();
+            if (a == null) return l;
+            string kind = (string)a["kind"]; int id = a["id"] != null ? (int)a["id"] : 0;
+            var at = a["attributes"] as JObject;
+            if (kind == "official")
+            {
+                l.Add($"Funcionario {id}: {(string)a["role"] ?? "?"}");
+                l.Add($"Estado: {(string)a["state"] ?? "?"}   origen: {(string)a["origin"] ?? "?"}");
+                var post = a["post"] as JObject;
+                if (post != null) l.Add("Puesto: " + (string)post["kind"] + (post["index"] != null ? " " + (int)post["index"] : ""));
+                if (at != null) l.Add($"Fatiga: {(at["fatigue"] != null ? ((double)at["fatigue"]).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "—")}   habilidad: {(at["skill"] != null ? ((double)at["skill"]).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "—")}");
+                var st = a["stats"] as JObject;
+                if (st != null) l.Add($"Pausas: {st["breaks"]}   mensajes enviados: {st["messages_sent"]}");
+            }
+            else
+            {
+                l.Add($"Elector {id}");
+                l.Add($"Estado: {(string)a["state"] ?? "?"}");
+                if (at != null)
+                {
+                    var flags = new List<string>();
+                    if ((bool?)at["senior"] == true) flags.Add("adulto mayor");
+                    if ((bool?)at["mobility_limited"] == true) flags.Add("movilidad limitada");
+                    if ((bool?)at["pregnant"] == true) flags.Add("embarazo");
+                    if ((bool?)at["infant"] == true) flags.Add("con infante");
+                    if ((bool?)at["official"] == true) flags.Add("funcionario");
+                    l.Add("Prioridad: " + (flags.Count == 0 ? "ninguna" : string.Join(", ", flags)));
+                    l.Add($"Paciencia: {Minutes(at["patience_s"])}   civismo: {(at["civic"] != null ? CivicBand((double)at["civic"]) : "—")}");
+                    string lane = at["lane"] != null && at["lane"].Type != JTokenType.Null ? "   mesa " + ((int)at["lane"] + 1) : "";
+                    l.Add($"Reintentos restantes: {at["retries_left"]}{lane}");
+                }
+            }
+            return l;
+        }
+
+        /// <summary>The last decisions, newest first: "08:12  ¿Me formo? → se queda (espera 1.5 min, p(quedarse) 0.99)".</summary>
+        public static List<string> Decisions(JObject a, int max = 8)
+        {
+            var l = new List<string>();
+            if (!(a?["decisions"] is JArray arr)) return l;
+            for (int i = arr.Count - 1; i >= 0 && l.Count < max; i--)
+            {
+                var d = (JObject)arr[i];
+                string rule = (string)d["rule"], outcome = (string)d["outcome"];
+                string inputs = Inputs(d["inputs"] as JObject);
+                string what = rule == "state" ? $"{(string)d["role"]} → {outcome}" : $"{RuleLabel(rule)} → {Outcome(outcome)}";
+                l.Add($"{Narrator.ClockText(d["t"] != null ? (int)d["t"] : 0)}  {what}{(inputs.Length > 0 ? " (" + inputs + ")" : "")}");
+            }
+            return l;
+        }
+    }
+}

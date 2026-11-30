@@ -275,6 +275,22 @@ namespace Electoral.Tests
         }
 
         [Test]
+        public void ResumePolicyText_AndPatienceFromSnapshots([ValueSource(nameof(Names))] string name)
+        {
+            Assert.AreEqual("reinicio", IncidentText.ResumePolicy("restart"));
+            Assert.AreEqual("continuar etapa", IncidentText.ResumePolicy("continue_stage"));
+            Assert.IsNull(IncidentText.ResumePolicy(null));
+            var f = Load(name);
+            var snap = f.steps.Select(s => s.snapshot).First(s => s.voters.Any(v => v.patience_s.HasValue));
+            var book = new LaneBook();
+            Assert.AreEqual(-1, book.PatienceOf(snap.voters[0].id), "unknown before a snapshot");
+            book.AdoptSnapshot(snap);
+            foreach (var v in snap.voters.Where(v => v.patience_s.HasValue)) Assert.AreEqual(v.patience_s.Value, book.PatienceOf(v.id));
+            book.Clear();
+            Assert.AreEqual(-1, book.PatienceOf(snap.voters[0].id));
+        }
+
+        [Test]
         public void TmpSafe_LeavesSpanishAlone_AndNoIconSurvivesOutsideTheFontRange()
         {
             Assert.AreEqual("¿Pausa? ¡Evacuar! año", TmpSafe.Fit("¿Pausa? ¡Evacuar! año"));

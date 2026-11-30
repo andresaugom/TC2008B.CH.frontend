@@ -16,6 +16,10 @@ namespace Electoral.World
         public OfficialLayer Officials { get; private set; }
         public MessageLayer Messages { get; private set; }
         public NoticeBoardView Board { get; private set; }
+        public FloatingText Floating { get; private set; }
+        public VoterFx VoterEffects { get; private set; }
+        public DeskLayer Desks { get; private set; }
+        public IncidentLayer Incidents { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoStart()
@@ -53,6 +57,15 @@ namespace Electoral.World
             var boardGo = new GameObject("NoticeBoardView"); boardGo.transform.SetParent(transform, false);
             Board = boardGo.AddComponent<NoticeBoardView>();
             Board.Init(sim);
+
+            var floatGo = new GameObject("FloatingText"); floatGo.transform.SetParent(transform, false);
+            Floating = floatGo.AddComponent<FloatingText>(); Floating.Init(sim);
+            var fxGo = new GameObject("VoterFx"); fxGo.transform.SetParent(transform, false);
+            VoterEffects = fxGo.AddComponent<VoterFx>(); VoterEffects.Init(sim, pool, Props, Floating);
+            var deskGo = new GameObject("DeskLayer"); deskGo.transform.SetParent(transform, false);
+            Desks = deskGo.AddComponent<DeskLayer>(); Desks.Init(sim, Props);
+            var incGo = new GameObject("IncidentLayer"); incGo.transform.SetParent(transform, false);
+            Incidents = incGo.AddComponent<IncidentLayer>(); Incidents.Init(sim, Props, mapper, Floating);
 
             sim.RunStarted += OnRun;
             sim.SceneResync += OnRun;

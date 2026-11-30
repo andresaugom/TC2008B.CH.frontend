@@ -32,6 +32,7 @@ namespace Electoral.World
         void Awake()
         {
             body = transform.Find("Body")?.GetComponent<Renderer>();
+            bodyBase = body != null ? body.transform.localPosition : Vector3.zero;
             ring = transform.Find("ServingRing");
             marker = transform.Find("InvalidMarker");
             badges = new Transform[BadgeNames.Length];
@@ -41,7 +42,9 @@ namespace Electoral.World
 
         public void Init(int id, VoterRecord rec, Vector3 position, string state)
         {
-            VoterId = id; leaving = false; serving = false; hold = 0;
+            VoterId = id; leaving = false; serving = false; hold = 0; sideLeft = 0f;
+            if (body != null) body.transform.localPosition = bodyBase;
+            if (barBack != null) barBack.gameObject.SetActive(false);
             path.Clear();
             transform.position = position;
             bool[] flags = { rec.Senior, rec.MobilityLimited, rec.Pregnant, rec.Infant, rec.Official };
@@ -58,6 +61,41 @@ namespace Electoral.World
         }
 
         public void SetState(string state) => Paint(VisualStyle.ForState(state));
+
+        /// <summary>Overrides the body color (exit cause: balk, renege, closed...).</summary>
+        public void Tint(Color c) => Paint(c);
+
+        /// <summary>Walks to a spot and stays there (a voter waiting outside to retry); it is not despawned.</summary>
+        public void WalkTo(Vector3 spot)
+        {
+            leaving = false; hold = 0f;
+            SetServing(false);
+            path.Clear(); path.Add(spot);
+        }
+
+        /// <summary>Back in the station after waiting outside: SetTarget works again.</summary>
+        public void Reenter() { leaving = false; hold = 0f; }
+
+        Vector3 sideOffset, bodyBase; float sideLeft, sideTotal;
+        Transform barBack, barFill;
+
+        /// <summary>A short step aside and back (the voter who yields their place).</summary>
+        public void SideStep(Vector3 worldOffset, float seconds) { sideOffset = worldOffset; sideLeft = sideTotal = Mathf.Max(0.1f, seconds); }
+
+        /// <summary>Thin patience bar on the floor in front of the voter (F1 section 5); hidden unless asked for.</summary>
+        public void SetPatienceBar(float fill01, bool visible)
+        {
+            if (!visible) { if (barBack != null) barBack.gameObject.SetActive(false); return; }
+            if (barBack == null)
+            {
+                barBack = WorldKit.Prim(PrimitiveType.Cube, "PatienceBack", transform, new Vector3(0, 0.05f, -0.6f), new Vector3(0.9f, 0.02f, 0.1f), new Color(0.1f, 0.1f, 0.1f)).transform;
+                barFill = WorldKit.Prim(PrimitiveType.Cube, "PatienceFill", transform, new Vector3(0, 0.07f, -0.6f), new Vector3(0.9f, 0.02f, 0.08f), new Color(0.95f, 0.85f, 0.2f)).transform;
+            }
+            barBack.gameObject.SetActive(true);
+            float w = Mathf.Clamp01(fill01) * 0.9f;
+            barFill.localScale = new Vector3(Mathf.Max(0.01f, w), 0.02f, 0.08f);
+            barFill.localPosition = new Vector3(-0.45f + w * 0.5f, 0.07f, -0.6f);
+        }
 
         void Paint(Color c)
         {
@@ -98,6 +136,13 @@ namespace Electoral.World
 
         void Update()
         {
+            if (sideLeft > 0f && body != null)
+            {
+                sideLeft -= Time.deltaTime * Mathf.Min(SpeedFactor, 3f);
+                float k = Mathf.Sin(Mathf.Clamp01(sideLeft / sideTotal) * Mathf.PI); // out and back
+                body.transform.localPosition = bodyBase + transform.InverseTransformVector(sideOffset) * k;
+                if (sideLeft <= 0f) body.transform.localPosition = bodyBase;
+            }
             if (ring != null && serving) ring.Rotate(0f, 180f * Time.deltaTime, 0f, Space.Self);
             if (hold > 0f)
             {

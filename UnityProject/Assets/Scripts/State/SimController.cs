@@ -50,6 +50,9 @@ namespace Electoral.State
         public LaneBook Lanes { get; } = new LaneBook();
         /// <summary>The run uses one lane per desk (agents.queue_discipline == per_desk).</summary>
         public bool PerDesk { get; private set; }
+        /// <summary>The effective config of the current run (from the reset response); null before the first reset.</summary>
+        public Newtonsoft.Json.Linq.JObject Config { get; private set; }
+        public string ResumePolicy => (string)Config?["earthquake_response"]?["resume_policy"];
         public MetricsDto Metrics { get; private set; }
         public MetricsDto FinalMetrics { get; private set; }
         public string LastError { get; private set; } = "";
@@ -229,6 +232,7 @@ namespace Electoral.State
             if (resp == null) yield break;
 
             Scenario = resp.scenario ?? ""; Seed = resp.seed;
+            Config = resp.config;
             PerDesk = (string)resp.config?["agents"]?["queue_discipline"] == "per_desk";
             Lanes.Clear();
             TotalVoters = resp.config != null ? (int?)resp.config["n_voters"] ?? 0 : 0;

@@ -236,6 +236,9 @@ namespace Electoral.Core
             }
         }
 
+        /// <summary>The resume policy of the earthquake response, as the banner shows it (F1 section 7).</summary>
+        public static string ResumePolicy(string policy) => policy == "restart" ? "reinicio" : policy == "continue_stage" ? "continuar etapa" : null;
+
         public static string Glyph(string kind) => kind == "list_stall" ? "⛔" : kind == "booth" ? "▲" : kind == "earthquake" ? "⚠" : "!";
 
         /// <summary>Seconds left, never negative; null when the incident has no known duration.</summary>
@@ -385,13 +388,17 @@ namespace Electoral.Core
     public sealed class LaneBook
     {
         readonly Dictionary<int, int> lane = new Dictionary<int, int>();
+        readonly Dictionary<int, int> patience = new Dictionary<int, int>();
 
-        public void Clear() => lane.Clear();
+        public void Clear() { lane.Clear(); patience.Clear(); }
+        /// <summary>Declared patience in seconds of a voter, known only from snapshots; -1 when unknown.</summary>
+        public int PatienceOf(int voterId) => patience.TryGetValue(voterId, out var p) ? p : -1;
         public int LaneOf(int voterId) => lane.TryGetValue(voterId, out var l) ? l : -1;
 
         public void AdoptSnapshot(Snapshot s)
         {
             lane.Clear();
+            foreach (var v in s.voters) if (v.patience_s.HasValue) patience[v.id] = v.patience_s.Value;
             foreach (var v in s.voters) if (v.lane.HasValue) lane[v.id] = v.lane.Value;
             foreach (var d in s.desks) foreach (var id in d.lane) lane[id] = d.index;
         }

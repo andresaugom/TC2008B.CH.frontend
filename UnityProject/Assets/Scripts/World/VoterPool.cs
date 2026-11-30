@@ -39,6 +39,14 @@ namespace Electoral.World
             return v;
         }
 
+        /// <summary>A voter that was detached to wait outside is tracked by id again (it comes back to retry).</summary>
+        public void Reattach(int id, VoterView v)
+        {
+            leaving.Remove(v);
+            v.Reenter();
+            active[id] = v;
+        }
+
         public void Release(VoterView v)
         {
             leaving.Remove(v);

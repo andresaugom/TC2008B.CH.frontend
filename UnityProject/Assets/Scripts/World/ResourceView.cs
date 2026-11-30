@@ -34,9 +34,22 @@ namespace Electoral.World
             voterPoint = transform.Find("VoterPoint");
             indicator = transform.Find("Indicator")?.GetComponent<Renderer>();
             staff = transform.Find("Staff")?.GetComponent<Renderer>();
+            deskBody = transform.Find("Desk")?.GetComponent<Renderer>();
             block = new MaterialPropertyBlock();
             SetBusy(false, force: true);
         }
+
+        /// <summary>A closed desk is dimmed (the "Desk" child, if the prefab has one).</summary>
+        public void SetClosed(bool closed)
+        {
+            Init();
+            if (deskBody == null || dimmed == closed) return;
+            dimmed = closed;
+            Paint(deskBody, closed ? new Color(0.22f, 0.22f, 0.24f) : new Color(0.55f, 0.40f, 0.26f));
+        }
+
+        Renderer deskBody;
+        bool dimmed;
 
         public void SetBusy(bool value, bool force = false)
         {

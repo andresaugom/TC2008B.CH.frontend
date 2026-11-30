@@ -38,7 +38,7 @@ namespace Electoral.World
 
         void OnDestroy() { if (sim != null) sim.DisplayEvent -= OnEvent; }
 
-        void OnEvent(SimEvent e) { if (e.type == EventKind.Earthquake) shake = 2.5f; }
+        void OnEvent(SimEvent e) { if (e.type == EventKind.Earthquake && FxSettings.Shake) shake = 2.5f; }
 
         public void SetPreset(CameraPreset p)
         {

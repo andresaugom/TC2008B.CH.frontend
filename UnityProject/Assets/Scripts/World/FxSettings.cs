@@ -8,6 +8,7 @@ namespace Electoral.World
     /// </summary>
     public static class FxSettings
     {
+        public static bool Shake = true;
         public static bool Messages = true, PatienceBars = false, LaneLabels = true, Trails = true, StateRings = true, LogPanel = true;
         public static bool LiteManual;
         public static bool LiteAuto { get; private set; }

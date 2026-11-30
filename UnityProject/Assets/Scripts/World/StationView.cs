@@ -17,6 +17,9 @@ namespace Electoral.World
         [SerializeField] float spawnStagger = 0.7f;
 
         int staggerTime = -1, staggerCount;
+        StationProps props;
+        readonly System.Collections.Generic.List<int> unassigned = new System.Collections.Generic.List<int>();
+        readonly System.Collections.Generic.Dictionary<int, VoterView> retrying = new System.Collections.Generic.Dictionary<int, VoterView>();
 
         void Awake()
         {
@@ -53,7 +56,27 @@ namespace Electoral.World
                     if (model.Inside.TryGetValue(e.VoterId, out var rec)) pool.Spawn(rec, SpawnPoint(e.t));
                     break;
                 case EventKind.Abandon:
-                    Leave(e.VoterId, e.reason == "return" ? VoterState.AbandonoSismo : VoterState.Abandono, 0f);
+                    {
+                        // a voter back from waiting outside is a normal queue voter again before it leaves
+                        if (retrying.TryGetValue(e.VoterId, out var back)) { retrying.Remove(e.VoterId); pool.Reattach(e.VoterId, back); }
+                        var gone = Leave(e.VoterId, e.reason == "return" ? VoterState.AbandonoSismo : VoterState.Abandono, 0f);
+                        if (gone != null && e.reason != null && e.reason != "return") gone.Tint(WorldKit.Of(ExitStyle.ToneOf(e.reason)));
+                        break;
+                    }
+                case EventKind.RetryLeave:
+                    {
+                        var v = pool.Detach(e.VoterId);
+                        if (v != null)
+                        {
+                            retrying[e.VoterId] = v;
+                            v.WalkTo(Props != null ? Props.RetrySlot(retrying.Count) : mapper.Exit);
+                            v.SetState(VoterState.FuereReintento);
+                        }
+                        break;
+                    }
+                case EventKind.RetryReturn:
+                    if (retrying.TryGetValue(e.VoterId, out var wait)) { retrying.Remove(e.VoterId); pool.Reattach(e.VoterId, wait); }
+                    else if (model.Inside.TryGetValue(e.VoterId, out var rr)) pool.Spawn(rr, Props != null ? Props.RetrySlot(0) : SpawnPoint(e.t));
                     break;
                 case EventKind.InvalidDocument:
                     Leave(e.VoterId, VoterState.DocumentoInvalido, invalidPauseSeconds);
@@ -79,23 +102,48 @@ namespace Electoral.World
             return mapper.Entrance + back * (staggerCount++ * spawnStagger);
         }
 
-        void Leave(int id, string finalState, float pause)
+        VoterView Leave(int id, string finalState, float pause)
         {
             var v = pool.Detach(id);
             if (v != null) v.Leave(mapper.Exit, finalState, pause);
+            return v;
+        }
+
+        StationProps Props => props != null ? props : (props = V2Bootstrap.Instance != null ? V2Bootstrap.Instance.Props : null);
+
+        /// <summary>Per-desk lanes need the props (extra desks) and a run that uses them.</summary>
+        bool PerDeskNow => sim.PerDesk && Props != null && Props.Built && sim.Display.Resources[Stage.Verification].Count > 1;
+
+        void LayoutLanes(bool teleport)
+        {
+            var model = sim.Display;
+            var lanes = sim.Lanes.Split(model.Queues[Stage.Verification], model.Resources[Stage.Verification].Count, unassigned);
+            for (int d = 0; d < lanes.Length; d++)
+                for (int k = 0; k < lanes[d].Count; k++) PlaceVoter(lanes[d][k], Props.DeskLaneSlot(d, k), teleport);
+            for (int k = 0; k < unassigned.Count; k++) PlaceVoter(unassigned[k], Props.HoldingSlot(k), teleport);
+        }
+
+        void PlaceVoter(int id, Vector3 where, bool teleport)
+        {
+            if (!pool.TryGet(id, out var v)) return;
+            if (teleport) v.Teleport(where); else v.SetTarget(where);
+            if (sim.Display.Inside.TryGetValue(id, out var rec)) v.SetState(rec.State);
         }
 
         /// <summary>Points every voter and resource at the place the display model says it is in.</summary>
         void Relayout()
         {
             var model = sim.Display;
+            bool lanes = PerDeskNow;
             model.ForEachLocation((id, zone, index) =>
             {
+                if (lanes && zone == Zone.QueueVerification) return; // placed by LayoutLanes
                 if (!pool.TryGet(id, out var v)) return;
                 v.SetTarget(mapper.Map(zone, index));
                 if (model.Inside.TryGetValue(id, out var rec)) v.SetState(rec.State);
                 v.SetServing(zone == Zone.Verifier || zone == Zone.Booth || zone == Zone.Urn);
             });
+            if (lanes) LayoutLanes(false);
             UpdateResources();
         }
 
@@ -114,13 +162,16 @@ namespace Electoral.World
         void Rebuild()
         {
             pool.ReleaseAll();
+            retrying.Clear();
             var model = sim.Display;
+            bool lanes = PerDeskNow;
             model.ForEachLocation((id, zone, index) =>
             {
                 if (!model.Inside.TryGetValue(id, out var rec)) return;
                 var p = mapper.Map(zone, index);
                 pool.Spawn(rec, p).SetServing(zone == Zone.Verifier || zone == Zone.Booth || zone == Zone.Urn);
             });
+            if (lanes) LayoutLanes(true);
             UpdateResources();
         }
     }

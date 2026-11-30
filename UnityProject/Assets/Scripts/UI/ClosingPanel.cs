@@ -15,6 +15,9 @@ namespace Electoral.UI
         readonly RectTransform box;
         readonly TextMeshProUGUI body;
         bool dismissed;
+        /// <summary>Count/PREP runs show their results board instead (it carries the same tally and p-hat); the summary is on request.</summary>
+        public bool Suppressed { get; set; }
+        public void Reopen() { dismissed = false; Suppressed = false; }
         MetricsDto shown;
 
         public ClosingPanel(RectTransform root, SimController sim, Action onNewRun)
@@ -36,7 +39,7 @@ namespace Electoral.UI
         public void Refresh()
         {
             var m = sim.FinalMetrics;
-            if (m == null || !sim.DisplayFinished) { dismissed = false; shown = null; box.gameObject.SetActive(false); return; }
+            if (Suppressed || m == null || !sim.DisplayFinished) { dismissed = false; shown = null; box.gameObject.SetActive(false); return; }
             if (!ReferenceEquals(m, shown)) { shown = m; dismissed = false; body.text = Format(m); }
             box.gameObject.SetActive(!dismissed);
         }

@@ -80,6 +80,10 @@ namespace Electoral.Core
         public bool UrnSealed;
         /// <summary>Whether the server speaks schema_version 2 with officials (else the new views stay off).</summary>
         public bool HasOfficials => Officials.Count > 0;
+        /// <summary>Count, acta and PREP, from events (secrecy: only aggregates, null until revealed).</summary>
+        public PostVoteState PostVote = new PostVoteState();
+        /// <summary>Party names of the run (config.parties); the two-party events carry votes_a / votes_b.</summary>
+        public string[] Parties = { "Rojo", "Azul" };
         public readonly Dictionary<string, int> Exits = new Dictionary<string, int>(); // abandon reasons + "voted"
         public readonly Dictionary<string, int> MessageCounts = new Dictionary<string, int>();
         public const int MessageLogCapacity = 200, RecentCapacity = 200;
@@ -99,7 +103,7 @@ namespace Electoral.Core
             StationState = StationPhase.Open; PhaseFromEvents = null;
             Officials.Clear(); Desks.Clear(); BoothsOut.Clear(); ActiveIncidents.Clear();
             NoticeBoard = new NoticeBoardDto(); NoticeBoardT = -1;
-            PrepStage = null; PrepAttempt = 0; UrnSealed = false;
+            PrepStage = null; PrepAttempt = 0; UrnSealed = false; PostVote = new PostVoteState();
             Exits.Clear(); MessageCounts.Clear(); MessageLog.Clear(); Recent.Clear();
             Arrived = Voted = Abandoned = Invalid = AbandonedEarthquake = 0;
             SizeResources(Stage.Verification, verifiers);
@@ -270,6 +274,7 @@ namespace Electoral.Core
                     break;
                 case EventKind.PrepStage:
                     PrepStage = e.stage; PrepAttempt = e.attempt ?? 0;
+                    PostVote.Apply(e, Parties);
                     break;
                 case EventKind.Message:
                     {
@@ -287,6 +292,10 @@ namespace Electoral.Core
                         if (MessageLog.Count > MessageLogCapacity) MessageLog.RemoveRange(0, MessageLog.Count - MessageLogCapacity);
                         break;
                     }
+                case EventKind.ClosingDeclared: case EventKind.Recount: case EventKind.CountingDone: case EventKind.ActaSigned:
+                case EventKind.ResultsPosted: case EventKind.ActaError: case EventKind.PrepFailure: case EventKind.PrepPublished:
+                    PostVote.Apply(e, Parties);
+                    break;
                 // Everything else (balk, surge, incident details, count and PREP milestones, injected, and any
                 // type added later) changes no picture here: views read it from Recent or ignore it.
             }

@@ -71,7 +71,7 @@ namespace Electoral.World
             (new Vector3(-14f, 15f, -19f), new Vector3(-14f, 0f, 1f)),   // QueueArea
             (new Vector3(-2f, 12f, -16f), new Vector3(-7f, 0f, 0f)),     // Desks
             (new Vector3(13f, 14f, -18f), new Vector3(13f, 0f, 0f)),     // BoothsUrn
-            (new Vector3(14f, 11f, -22f), new Vector3(15f, 0f, -8f)),    // CountPrep
+            (new Vector3(17f, 15f, -28f), new Vector3(17f, 0f, -6f)),    // CountPrep
         };
 
         static bool TryFixedPose(CameraPreset p, out Vector3 pos, out Quaternion rot)

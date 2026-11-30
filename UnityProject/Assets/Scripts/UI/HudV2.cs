@@ -20,6 +20,8 @@ namespace Electoral.UI
         readonly IncidentBanner incidents;
         readonly CaptionStrip captions;
         readonly ControlPanel control;
+        readonly CountPrepPanel countPrep;
+        bool summaryRequested;
         readonly InspectorPanel inspector;
         readonly EventLogPanel log;
         readonly RectTransform layers;
@@ -32,6 +34,8 @@ namespace Electoral.UI
             incidents = new IncidentBanner(root, sim);
             captions = new CaptionStrip(root, sim);
             control = new ControlPanel(root, sim, hud, captions);
+            countPrep = new CountPrepPanel(root, sim, () => { summaryRequested = true; hud.Closing.Reopen(); });
+            sim.RunStarted += () => summaryRequested = false;
             var picker = V2Bootstrap.Instance.Picker;
             inspector = new InspectorPanel(root, sim, picker, rig);
             log = new EventLogPanel(root, sim, picker);
@@ -70,6 +74,9 @@ namespace Electoral.UI
             layers.gameObject.SetActive(v2);
             foreach (var t in toggles) UiKit.Highlight(t.b, t.get());
             phaseBar.Refresh();
+            countPrep.Refresh(true);
+            hud.LegendHidden = countPrep.Visible;
+            hud.Closing.Suppressed = sim.HasRun && sim.Display.PostVote.HasPostVote && !summaryRequested;
             incidents.Refresh();
             captions.Refresh();
             control.Refresh();

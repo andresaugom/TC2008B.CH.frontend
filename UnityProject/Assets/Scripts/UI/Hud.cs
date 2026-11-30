@@ -28,6 +28,10 @@ namespace Electoral.UI
         static readonly string[] CamNames = { "Panorama [1]", "Filas [2]", "Mesas [3]", "Mamparas [4]", "Escrutinio [5]", "Cenital [6]", "Órbita [7]" };
         public bool Locked { get; set; }
         public RectTransform Root => root;
+        RectTransform legendPanel;
+        /// <summary>The legend gives its place to the count/PREP panel and the statistics window (F2 section 6).</summary>
+        public bool LegendHidden { set { if (legendPanel != null) legendPanel.gameObject.SetActive(!value); } }
+        public ClosingPanel Closing => closing;
         TextMeshProUGUI scenarioLabel;
         TMPro.TMP_InputField seedInput;
         RectTransform bannerBox;
@@ -106,6 +110,7 @@ namespace Electoral.UI
         void BuildRightPanel(RectTransform root)
         {
             var panel = UiKit.Box(root, "RightPanel", UiKit.Panel);
+            legendPanel = panel;
             UiKit.Anchor(panel, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-12, -76), new Vector2(330, 0));
             UiKit.Vertical(panel, 3, 14, fitHeight: true);
             UiKit.Label(panel, "<b>LEGEND</b>", 20f, TextAlignmentOptions.Left, UiKit.TextDim);

@@ -65,6 +65,10 @@ namespace Electoral.Tests
             Assert.AreEqual(6, maxDeskViews, "S7_demo has six desks");
             Assert.Greater(sim.Display.MessageCounts.Values.Sum(), 20);
             Assert.AreEqual(Phase.Done, sim.Display.PhaseNow);
+            var pv = sim.Display.PostVote;
+            Assert.IsTrue(pv.CountDone && pv.ActaSigned && pv.IsPublished, "count, acta and PREP reached");
+            Assert.AreEqual(pv.Ballots, pv.Counted.Values.Sum());
+            Assert.AreEqual(CameraPreset.CountPrep, UnityEngine.Object.FindFirstObjectByType<CameraRig>().Preset, "the camera glided to the count table at closing");
         }
 
         [UnityTest, Timeout(300000)]
@@ -142,8 +146,8 @@ namespace Electoral.Tests
             }
 
             // moments of S7_demo: install, a message, the surge/stall, the earthquake, counting, PREP
-            float[] stops = { 120, 900, 3700, 5450, 7250, 36600, 37700 };
-            string[] names = { "1_install", "2_messages", "3_surge", "4_stall", "5_quake", "6_count", "7_prep" };
+            float[] stops = { 120, 900, 3700, 5450, 7250, 36300, 36500, 36800, 37700, 38600 };
+            string[] names = { "1_install", "2_messages", "3_surge", "4_stall", "5_quake", "6_count_start", "6b_recount", "6c_counted", "7_prep", "8_done" };
             for (int i = 0; i < stops.Length; i++)
             {
                 if (i == 1) V2Bootstrap.Instance.Picker.Select("official", 1);

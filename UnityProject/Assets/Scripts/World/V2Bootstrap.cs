@@ -21,6 +21,7 @@ namespace Electoral.World
         public DeskLayer Desks { get; private set; }
         public IncidentLayer Incidents { get; private set; }
         public AgentPicker Picker { get; private set; }
+        public CountPrepView CountPrep { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoStart()
@@ -70,6 +71,10 @@ namespace Electoral.World
 
             var pickGo = new GameObject("AgentPicker"); pickGo.transform.SetParent(transform, false);
             Picker = pickGo.AddComponent<AgentPicker>(); Picker.Init(sim, pool, Officials);
+
+            var cpGo = new GameObject("CountPrepView"); cpGo.transform.SetParent(transform, false);
+            CountPrep = cpGo.AddComponent<CountPrepView>();
+            CountPrep.Init(sim, Props, FindFirstObjectByType<CameraRig>(), Floating);
 
             sim.RunStarted += OnRun;
             sim.SceneResync += OnRun;

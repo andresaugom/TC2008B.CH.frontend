@@ -322,6 +322,9 @@ namespace Electoral.State
 
             Scenario = resp.scenario ?? ""; Seed = resp.seed;
             Config = resp.config;
+            var parties = resp.config?["parties"] as JArray;
+            var names = parties != null && parties.Count >= 2 ? new[] { (string)parties[0], (string)parties[1] } : new[] { "Rojo", "Azul" };
+            Ingest.Parties = names; Display.Parties = names;
             PerDesk = (string)resp.config?["agents"]?["queue_discipline"] == "per_desk";
             Lanes.Clear();
             TotalVoters = resp.config != null ? (int?)resp.config["n_voters"] ?? 0 : 0;

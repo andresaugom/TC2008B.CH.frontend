@@ -222,6 +222,7 @@ namespace Electoral.Core
         public double? overrun_s;
         public ResultDto result;
         public JObject agents, events, post_vote; // schema_version 2, read loosely by the statistics views
+        public JObject little, collisions;
     }
 
     // ---- statistics window (specs F3); every number is nullable and every list may be empty

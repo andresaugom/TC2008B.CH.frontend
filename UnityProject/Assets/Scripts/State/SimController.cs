@@ -112,6 +112,10 @@ namespace Electoral.State
             return false;
         }
 
+        readonly Queue<Func<IEnumerator>> tasks = new Queue<Func<IEnumerator>>();
+        /// <summary>Runs a read-only network task (statistics polling) between steps, never concurrently with one.</summary>
+        public void RequestTask(Func<IEnumerator> task) { if (tasks.Count < 4) tasks.Enqueue(task); }
+
         sealed class InjectRequest { public string Name; public JObject Params; public Action<string> Done; }
         readonly Queue<InjectRequest> injects = new Queue<InjectRequest>();
 
@@ -265,6 +269,7 @@ namespace Electoral.State
                 else
                 {
                     if (injects.Count > 0) yield return DoInject(injects.Dequeue());
+                    if (tasks.Count > 0) yield return tasks.Dequeue()();
                     if (!Ingest.Finished)
                     {
                         int ticks = StepPlanner.TicksToRequest(Clock.Time, Ingest.ClockS, Clock.Speed, leadSeconds);

@@ -21,6 +21,9 @@ namespace Electoral.UI
         readonly CaptionStrip captions;
         readonly ControlPanel control;
         readonly CountPrepPanel countPrep;
+        readonly StatsWindow stats;
+        public StatsWindow Stats => stats;
+        readonly StatsClient statsClient;
         bool summaryRequested;
         readonly InspectorPanel inspector;
         readonly EventLogPanel log;
@@ -34,6 +37,9 @@ namespace Electoral.UI
             incidents = new IncidentBanner(root, sim);
             captions = new CaptionStrip(root, sim);
             control = new ControlPanel(root, sim, hud, captions);
+            statsClient = new GameObject("StatsClient").AddComponent<StatsClient>();
+            statsClient.Init(sim);
+            stats = new StatsWindow(root, sim, statsClient);
             countPrep = new CountPrepPanel(root, sim, () => { summaryRequested = true; hud.Closing.Reopen(); });
             sim.RunStarted += () => summaryRequested = false;
             var picker = V2Bootstrap.Instance.Picker;
@@ -48,6 +54,7 @@ namespace Electoral.UI
             UiKit.Label(layers, "Capas", 18f, TextAlignmentOptions.MidlineLeft, UiKit.TextDim);
             toggles = new (Button, System.Func<bool>, System.Action<bool>)[]
             {
+                (UiKit.Button(layers, "Estadísticas [T]", () => stats.Toggle(), 150, 34, 17), () => stats.Open, _ => { }),
                 Toggle("Mensajes", () => FxSettings.Messages, v => FxSettings.Messages = v),
                 Toggle("Paciencia", () => FxSettings.PatienceBars, v => FxSettings.PatienceBars = v),
                 Toggle("Filas", () => FxSettings.LaneLabels, v => FxSettings.LaneLabels = v),
@@ -66,7 +73,11 @@ namespace Electoral.UI
         }
 
         /// <summary>Keyboard shortcuts of F2 section 1: ] faster, [ slower, E next event (space and 1-7 live elsewhere).</summary>
-        public void HandleKeys(bool typing) => control.HandleKeys(typing);
+        public void HandleKeys(bool typing)
+        {
+            control.HandleKeys(typing);
+            if (!typing && Input.GetKeyDown(KeyCode.T)) stats.Toggle();
+        }
 
         public void Refresh()
         {
@@ -74,8 +85,10 @@ namespace Electoral.UI
             layers.gameObject.SetActive(v2);
             foreach (var t in toggles) UiKit.Highlight(t.b, t.get());
             phaseBar.Refresh();
-            countPrep.Refresh(true);
-            hud.LegendHidden = countPrep.Visible;
+            countPrep.Refresh(!stats.Open);
+            hud.LegendHidden = countPrep.Visible || stats.Open;
+            log.HideForStats = stats.Open;
+            stats.Refresh();
             hud.Closing.Suppressed = sim.HasRun && sim.Display.PostVote.HasPostVote && !summaryRequested;
             incidents.Refresh();
             captions.Refresh();

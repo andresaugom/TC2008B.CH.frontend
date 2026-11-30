@@ -1,0 +1,226 @@
+[
+ {
+  "key": "Voter arrivals (profile over the day)",
+  "component": "Voter arrivals (profile over the day)",
+  "distribution": "Gamma / Beta / Normal / Uniform on [0, T], sorted",
+  "justification": "Independent arrivals of many voters are memoryless; the profile shapes the intensity over the day. Beta is bounded on [0, T] and flexible; Gamma gives an opening rush.",
+  "status": "P (shape), D (n)",
+  "validation": "KS of gaps vs exponential; sensitivity to the profile family",
+  "tag": "[Datos + Provisional]",
+  "panels": [
+   "arrival_gap"
+  ]
+ },
+ {
+  "key": "Priority attributes, document validity",
+  "component": "Priority attributes, document validity",
+  "distribution": "Bernoulli(p) per voter",
+  "justification": "Binary independent traits.",
+  "status": "P; D if INEGI data arrives",
+  "validation": "Empirical frequency vs p",
+  "tag": "[Datos + Provisional]",
+  "panels": []
+ },
+ {
+  "key": "Vote",
+  "component": "Vote",
+  "distribution": "Bernoulli(p_A); Categorical(vote_shares) plus a null probability when calibrated",
+  "justification": "Secret independent choice; the estimator of the class assumes i.i.d. votes.",
+  "status": "D",
+  "validation": "Estimator coverage over replications",
+  "tag": "[Datos]",
+  "panels": []
+ },
+ {
+  "key": "Verification service time",
+  "component": "Verification service time",
+  "distribution": "Uniform integer {2..7} min",
+  "justification": "Short clerical step with bounded duration (teacher's baseline).",
+  "status": "P",
+  "validation": "Mean/variance match",
+  "tag": "[Provisional]",
+  "panels": [
+   "service_verif"
+  ]
+ },
+ {
+  "key": "Booth time",
+  "component": "Booth time",
+  "distribution": "Uniform integer {3..9} min",
+  "justification": "Reading, marking, folding: bounded and roughly symmetric (teacher's baseline).",
+  "status": "P",
+  "validation": "Compared against Gamma/Lognormal in sensitivity",
+  "tag": "[Provisional]",
+  "panels": [
+   "service_booth"
+  ]
+ },
+ {
+  "key": "Urn time",
+  "component": "Urn time",
+  "distribution": "Uniform(0.25, 1) min",
+  "justification": "A very short task with little variance.",
+  "status": "P",
+  "validation": "n/a",
+  "tag": "[Provisional]",
+  "panels": [
+   "service_urn"
+  ]
+ },
+ {
+  "key": "Abandonment (baseline rule)",
+  "component": "Abandonment (baseline rule)",
+  "distribution": "Bernoulli with step probability by queue length",
+  "justification": "Teacher's rule: abandonment grows with the queue.",
+  "status": "P",
+  "validation": "Sensitivity",
+  "tag": "[Provisional]",
+  "panels": []
+ },
+ {
+  "key": "Official skill",
+  "component": "Official skill",
+  "distribution": "Gamma(1/cv^2, cv^2), mean 1",
+  "justification": "Positive mean-one speed multiplier.",
+  "status": "P",
+  "validation": "n/a",
+  "tag": "[Provisional]",
+  "panels": []
+ },
+ {
+  "key": "Official absence, lateness, slow setup",
+  "component": "Official absence, lateness, slow setup",
+  "distribution": "Bernoulli; Gamma(2) delay",
+  "justification": "Rare binary outcomes; positive skewed delays.",
+  "status": "P",
+  "validation": "Occurrence-frequency test",
+  "tag": "[Provisional]",
+  "panels": []
+ },
+ {
+  "key": "Voter patience",
+  "component": "Voter patience",
+  "distribution": "Gamma(3, mean 25 min)",
+  "justification": "Right-skewed positive tolerance, the standard in queues with abandonment.",
+  "status": "P",
+  "validation": "Sensitivity on the mean (balk, renege parameters)",
+  "tag": "[Provisional]",
+  "panels": [
+   "patience"
+  ]
+ },
+ {
+  "key": "Civic disposition",
+  "component": "Civic disposition",
+  "distribution": "Beta(4, 2)",
+  "justification": "Bounded in [0, 1], mean 0.67.",
+  "status": "P",
+  "validation": "n/a",
+  "tag": "[Provisional]",
+  "panels": []
+ },
+ {
+  "key": "Staffing review",
+  "component": "Staffing review",
+  "distribution": "Deterministic rule with hysteresis",
+  "justification": "A decision rule, not a draw.",
+  "status": "P",
+  "validation": "Hysteresis test",
+  "tag": "[Provisional]",
+  "panels": []
+ },
+ {
+  "key": "Messages",
+  "component": "Messages",
+  "distribution": "Deterministic latency",
+  "justification": "Communication delay of one tick.",
+  "status": "P",
+  "validation": "Latency test",
+  "tag": "[Provisional]",
+  "panels": []
+ },
+ {
+  "key": "Incident inter-arrival (stall, booth, surge)",
+  "component": "Incident inter-arrival (stall, booth, surge)",
+  "distribution": "Exponential gaps (Poisson process)",
+  "justification": "Independent memoryless failures and group arrivals.",
+  "status": "P (rates)",
+  "validation": "Occurrence-count test",
+  "tag": "[Provisional]",
+  "panels": []
+ },
+ {
+  "key": "Incident duration",
+  "component": "Incident duration",
+  "distribution": "Lognormal (stall), Gamma(3) (booth)",
+  "justification": "Positive right-skewed repair times.",
+  "status": "P",
+  "validation": "Moments and KS test",
+  "tag": "[Provisional]",
+  "panels": []
+ },
+ {
+  "key": "Surge size",
+  "component": "Surge size",
+  "distribution": "base + Poisson(mean)",
+  "justification": "Count of a group arriving together.",
+  "status": "P",
+  "validation": "Total voters = n + surge sizes",
+  "tag": "[Provisional]",
+  "panels": []
+ },
+ {
+  "key": "Earthquake time and severity",
+  "component": "Earthquake time and severity",
+  "distribution": "Geometric by minute; Bernoulli(p_strong)",
+  "justification": "Memoryless hazard; two severity classes.",
+  "status": "P",
+  "validation": "Fires exactly at earthquake_at_min",
+  "tag": "[Provisional]",
+  "panels": []
+ },
+ {
+  "key": "Earthquake return decision",
+  "component": "Earthquake return decision",
+  "distribution": "Logistic utility of stages done, civic, wait, time left",
+  "justification": "Investment, disposition and cost shape the decision.",
+  "status": "P",
+  "validation": "Monotone in stages done (test)",
+  "tag": "[Provisional]",
+  "panels": []
+ },
+ {
+  "key": "Count and PREP",
+  "component": "Count and PREP",
+  "distribution": "Gamma / Lognormal durations; Bernoulli faults",
+  "justification": "Task durations and rare faults.",
+  "status": "P; D when fitted",
+  "validation": "Phase 4",
+  "tag": "[Datos + Provisional]",
+  "panels": []
+ },
+ {
+  "key": "Waiting time in line",
+  "component": "Waiting time in line",
+  "distribution": "(simulation result)",
+  "justification": "Result of the simulation: the time a voter spends in a queue emerges from arrivals, service times and the number of open desks; it is not an assumed distribution. Its shape (heavy right tail) is what the queueing model predicts.",
+  "status": "result",
+  "validation": "n/a",
+  "tag": "[Resultado]",
+  "panels": [
+   "wait"
+  ]
+ },
+ {
+  "key": "Time in the station",
+  "component": "Time in the station",
+  "distribution": "(simulation result)",
+  "justification": "Result of the simulation: waits plus service times, until the voter leaves (voted, abandoned or invalid document). It is not an assumed distribution.",
+  "status": "result",
+  "validation": "n/a",
+  "tag": "[Resultado]",
+  "panels": [
+   "time_in_station"
+  ]
+ }
+]

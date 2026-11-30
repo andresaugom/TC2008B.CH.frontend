@@ -30,6 +30,8 @@ namespace Electoral.UI
         List<(SimEvent ev, string line)> lines = new List<(SimEvent, string)>();
 
         public RectTransform Box => box;
+        /// <summary>The statistics window takes the right side.</summary>
+        public bool HideForStats { get; set; }
 
         public EventLogPanel(RectTransform root, SimController sim, AgentPicker picker)
         {
@@ -60,7 +62,7 @@ namespace Electoral.UI
 
         public void Refresh()
         {
-            box.gameObject.SetActive(FxSettings.LogPanel && sim.HasRun);
+            box.gameObject.SetActive(FxSettings.LogPanel && sim.HasRun && !HideForStats);
             if (!box.gameObject.activeSelf) return;
             for (int i = 0; i < chips.Length; i++) UiKit.Highlight(chips[i], (filter & ChipFlags[i]) != 0);
             if (Time.unscaledTime < next) { HandleClick(); return; }

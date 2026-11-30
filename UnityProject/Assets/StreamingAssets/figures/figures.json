@@ -1,0 +1,12 @@
+{
+  "F1": "Largo de las filas por etapa a lo largo del día (corrida base).",
+  "F2": "Distribución de la espera en fila.",
+  "F3": "Proceso de llegadas: llegadas por 30 minutos contra el perfil, e intervalos contra la exponencial.",
+  "F4": "Tiempos de servicio simulados contra los supuestos del modelo.",
+  "F5": "Utilización por recurso: la mampara es el cuello de botella (0.56); la urna casi no se satura (0.11).",
+  "F7": "Efecto de quitar cada evento aleatorio: sólo los grupos masivos superan el criterio de significancia (30 réplicas); en los demás el intervalo incluye el cero.",
+  "F8": "Políticas de reanudación tras el sismo (reinicio contra continuar etapa) y modelo de regreso.",
+  "F9": "Efecto de apagar cada regla de autonomía: la renuncia a la fila es la de mayor efecto; la cortesía no tiene efecto medible.",
+  "F10": "Convergencia de la estimación p-hat con el número de réplicas.",
+  "F12": "Sensibilidad a los parámetros: el tiempo en la casilla depende sobre todo de p_doc_valid y del tiempo de mampara."
+}

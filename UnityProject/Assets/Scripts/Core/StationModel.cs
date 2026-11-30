@@ -73,6 +73,10 @@ namespace Electoral.Core
         public readonly List<DeskRecord> Desks = new List<DeskRecord>();
         public readonly HashSet<int> BoothsOut = new HashSet<int>();
         public readonly List<IncidentRecord> ActiveIncidents = new List<IncidentRecord>();
+        /// <summary>Every incident of the run with its start and end (for the shaded windows of the time series).</summary>
+        public readonly List<IncidentWindow> IncidentHistory = new List<IncidentWindow>();
+        /// <summary>Tick at which the station opened (the opening delay), -1 until the event is seen.</summary>
+        public int OpenedT = -1;
         public NoticeBoardDto NoticeBoard = new NoticeBoardDto();
         public int NoticeBoardT = -1;
         public string PrepStage;
@@ -101,7 +105,7 @@ namespace Electoral.Core
             ClearPlaces();
             Inside.Clear(); Known.Clear();
             StationState = StationPhase.Open; PhaseFromEvents = null;
-            Officials.Clear(); Desks.Clear(); BoothsOut.Clear(); ActiveIncidents.Clear();
+            Officials.Clear(); Desks.Clear(); BoothsOut.Clear(); ActiveIncidents.Clear(); IncidentHistory.Clear(); OpenedT = -1;
             NoticeBoard = new NoticeBoardDto(); NoticeBoardT = -1;
             PrepStage = null; PrepAttempt = 0; UrnSealed = false; PostVote = new PostVoteState();
             Exits.Clear(); MessageCounts.Clear(); MessageLog.Clear(); Recent.Clear();
@@ -252,6 +256,7 @@ namespace Electoral.Core
                     }
                 case EventKind.StationState:
                     StationState = e.state ?? StationState;
+                    if (e.state == StationPhase.Open && OpenedT < 0) OpenedT = e.t;
                     break;
                 case EventKind.BoothState:
                     if (e.state == "out") BoothsOut.Add(e.booth ?? 0); else BoothsOut.Remove(e.booth ?? 0);
@@ -259,11 +264,14 @@ namespace Electoral.Core
                 case EventKind.Incident:
                     ActiveIncidents.Add(new IncidentRecord
                     { Kind = e.kind, Booth = e.booth ?? -1, StartT = e.t, DurationS = e.duration_s ?? 0 });
+                    IncidentHistory.Add(new IncidentWindow { Kind = e.kind, StartT = e.t });
                     break;
                 case EventKind.IncidentResolved:
                     {
                         int k = ActiveIncidents.FindIndex(x => x.Kind == e.kind && (e.booth == null || x.Booth == e.booth));
                         if (k >= 0) ActiveIncidents.RemoveAt(k);
+                        int h = IncidentHistory.FindLastIndex(x => x.Kind == e.kind && x.EndT == null);
+                        if (h >= 0) IncidentHistory[h].EndT = e.t;
                         break;
                     }
                 case EventKind.UrnSealed: UrnSealed = true; break;

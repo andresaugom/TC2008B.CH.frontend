@@ -117,6 +117,33 @@ namespace Electoral.Tests
         }
 
         [UnityTest, Timeout(300000)]
+        public IEnumerator StatisticsWindow_FillsEveryTab_FromTheRealApi_AndDocksTheViewport()
+        {
+            yield return LoadMain();
+            var sim = Sim;
+            yield return StartDemo(sim, 600f);
+            while (sim.DisplayTime < 9000) yield return null;
+            var hud = UnityEngine.Object.FindFirstObjectByType<Electoral.UI.Hud>();
+            float t0 = Time.realtimeSinceStartup;
+            while (hud.V2 == null) { Assert.Less(Time.realtimeSinceStartup - t0, 10f); yield return null; }
+            var stats = UnityEngine.Object.FindFirstObjectByType<StatsClient>();
+            hud.V2.Stats.Toggle();
+            Assert.IsTrue(hud.V2.Stats.Open);
+            Assert.AreEqual(0.6f, Camera.main.rect.width, 1e-3f, "the 3D viewport shrinks with the docked window");
+            for (int tab = 0; tab < Electoral.UI.StatsWindow.TabNames.Length; tab++)
+            {
+                hud.V2.Stats.SelectTab(tab);
+                yield return new WaitForSeconds(2.6f);
+            }
+            Assert.AreEqual(7, stats.Distributions.Count, "all seven distributions fetched");
+            Assert.AreEqual(8, stats.Series.Count, "all series fetched");
+            Assert.IsTrue(stats.Distributions.Values.All(d => d.n >= 0));
+            Assert.Greater(stats.Officials.Samples.Count, 0, "officials are sampled for the fatigue chart");
+            hud.V2.Stats.Toggle();
+            Assert.AreEqual(1f, Camera.main.rect.width, 1e-3f);
+        }
+
+        [UnityTest, Timeout(300000)]
         public IEnumerator Screenshots()
         {
             string dir = Environment.GetEnvironmentVariable("ELECTORAL_SHOTS_DIR");
@@ -158,6 +185,15 @@ namespace Electoral.Tests
                 sim.SetSpeed(1f);
                 yield return new WaitForSeconds(0.6f);
                 yield return Shot(names[i]);
+            }
+            var hud = UnityEngine.Object.FindFirstObjectByType<Electoral.UI.Hud>();
+            hud.V2.Stats.Toggle();
+            string[] tabShots = { "9a_indicators", "9b_distributions", "9c_series", "9d_events", "9e_results", "9f_gallery" };
+            for (int tab = 0; tab < tabShots.Length; tab++)
+            {
+                hud.V2.Stats.SelectTab(tab);
+                yield return new WaitForSeconds(3f);
+                yield return Shot(tabShots[tab]);
             }
         }
     }

@@ -32,6 +32,7 @@ namespace Electoral.UI
         /// <summary>The legend gives its place to the count/PREP panel and the statistics window (F2 section 6).</summary>
         public bool LegendHidden { set { if (legendPanel != null) legendPanel.gameObject.SetActive(!value); } }
         public ClosingPanel Closing => closing;
+        public HudV2 V2 => v2;
         TextMeshProUGUI scenarioLabel;
         TMPro.TMP_InputField seedInput;
         RectTransform bannerBox;
